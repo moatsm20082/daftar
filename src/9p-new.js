@@ -21,14 +21,22 @@ Object.assign(L, {
   nwCashT:["سكّر الصندوق","Close the till"], nwCash:["عدّ الكاش آخر اليوم، ودفتر بيقلك إذا في نقص أو زيادة.","Count the cash at the end of the day; Daftar tells you if it's short or over."],
   nwWeekT:["أسبوعك بالصوت","Your week, read out"], nwWeek:["كل خميس دفتر بيحكيلك أسبوعك، وبينبهك إذا صرفت أكثر من العادي. واسأله: «كم دفعت لأبو خالد؟»","Every Thursday Daftar reads you your week and flags unusual spending. Ask it: \"How much did I pay Abu Khaled?\""],
 });
-const NW_VER = "27";
+Object.assign(L,{ nwTrashT:["سلة المحذوفات","Recently deleted"], nwTrash:["حذفت إشي بالغلط؟ بترجّعه بكبسة من الإعدادات، لحد 30 يوم.","Deleted something by mistake? Restore it from Settings, up to 30 days."],
+  nwLinesT:["صوّر الفاتورة بكل أصنافها","Snap a full invoice"], nwLines:["دفتر بيقرأ كل سطر بالفاتورة (الصنف والكمية والسعر) وبيعبّيها لحاله.","Daftar reads every line (item, quantity, price) and fills the invoice for you."] });
+Object.assign(L,{ nwEinvT:["فواتير رسمية للضريبة","Official e-invoices"], nwEinv:["اربط دفتر مع جو فوترة، وكل فاتورة بيع بتنبعت للضريبة بكبسة وبترجع مع QR رسمي.","Link Daftar with JoFotara: each sale invoice goes to the tax department in one tap and comes back with an official QR."],
+  nwNavT:["أسهل وصول لكل إشي","Everything easier to reach"], nwNav:["تحت صار في «الناس» و«الفواتير» و«المزيد». وبالرئيسية: إلك، عليك، ومعك بالصندوق.","The bottom bar now has People, Invoices and More. Home shows owed to you, you owe, and cash on hand."] });
+Object.assign(L,{ nwLinkT:["الزبون بيفتح فاتورته برابط","Invoices by link"], nwLink:["ابعت للزبون رابط الفاتورة على الواتساب، بيفتحها وبيطبعها بدون حساب.","Send the customer a WhatsApp link; they open and print the invoice without an account."],
+  nwPunchT:["الدوام من تلفون العامل","Check-in from the worker's phone"], nwPunch:["كل عامل إله رابط، بيكبس «وصلت» و«روّحت» والوقت والموقع بينسجّلوا.","Each worker gets a link to tap arrived and left; time and location are recorded."],
+  nwTaxT:["تقرير الضريبة والأصول","Tax report and assets"], nwTax:["ضريبة المبيعات لكل فترة جاهزة للإقرار، وأرباح كل مشروع، والأصول الثابتة واستهلاكها. من «المزيد».","Sales tax for any period, profit by project, and fixed assets with depreciation. In More."],
+  nwAccT:["ادعُ محاسبك","Invite your accountant"], nwAcc:["كود دعوة لمحاسبك: يشوف بس، أو يشتغل معك بالحسابات.","An invite code for your accountant: view-only or full books."] });
+const NW_VER = "31";
 function nwSeen(){ try{ return localStorage.getItem("dnew")===NW_VER; }catch(e){ return true; } }
 function nwMark(){ try{ localStorage.setItem("dnew", NW_VER); }catch(e){} }
 function nwShow(){
   const live = Date.now() < Date.parse("2026-12-01T00:00:00+03:00");
   const it = (ic, k) => `<div class="nw-i"><span class="nw-ic">${icon(ic)}</span><div><b>${t(k+"T")}</b><span>${t(k)}</span></div></div>`;
   openSheet({ title:t("nwTitle"), noSave:true, html:`<div class="nw">
-    ${it("grid","nwBatch")}${it("send","nwRemind")}${it("wallet","nwCash")}${it("mic","nwWeek")}${live?it("trophy","nwInv"):""}
+    ${it("shield","nwEinv")}${it("link","nwLink")}${it("clock","nwPunch")}${it("file","nwTax")}${it("users","nwAcc")}${live?it("trophy","nwInv"):""}
     <div class="nw-act"><button type="button" class="btn primary" data-act="nwTry">${icon("camera")}${t("nwTry")}</button><button type="button" class="btn" data-act="nwOk">${t("nwOk")}</button></div></div>` });
   nwMark();
 }

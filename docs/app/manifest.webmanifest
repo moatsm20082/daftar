@@ -1,14 +1,14 @@
 {
   "name": "دفتر — Daftar",
   "short_name": "دفتر",
-  "description": "إدارة شغل أي شركة: الفريق، الدوام، الرواتب، المصاريف والأرباح — Run any business from one place",
+  "description": "دفتر: حسابات شغلك من تلفونك. المصاريف والدخل والفواتير والشيكات والزباين والعمال، وصوّر الوصل أو الشيك وهو بيسجّله. Daftar: run your business accounts from your phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0029A3",
   "theme_color": "#0029A3",
-  "dir": "auto",
+  "dir": "rtl",
   "lang": "ar",
   "categories": [
     "business",
@@ -41,5 +41,66 @@
       "purpose": "maskable"
     }
   ],
-  "id": "/app/"
+  "id": "/app/",
+  "screenshots": [
+    {
+      "src": "screens/phone-1-home.png",
+      "sizes": "1079x2337",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "الرئيسية"
+    },
+    {
+      "src": "screens/phone-2-add.png",
+      "sizes": "1079x2337",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "شو بدك تسجّل"
+    },
+    {
+      "src": "screens/phone-3-money.png",
+      "sizes": "1079x2337",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "الفلوس والفواتير"
+    },
+    {
+      "src": "screens/phone-4-team.png",
+      "sizes": "1079x2337",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "الفريق والدوام"
+    },
+    {
+      "src": "screens/wide-1-home.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "الرئيسية"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "صوّر وصل أو شيك",
+      "short_name": "صوّر",
+      "url": "./?snap=1",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "احكي مع دفتر",
+      "short_name": "احكي",
+      "url": "./?voice=1",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }

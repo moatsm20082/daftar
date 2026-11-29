@@ -867,3 +867,56 @@ input:focus,select:focus,textarea:focus{background:var(--surface);border-color:v
 .bs-flip{font-size:.82rem;padding:6px 4px}
 .panel.ds-spike{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:start;gap:12px;padding:14px 16px}
 .panel.ds-spike .m{align-items:flex-start;text-align:start}
+
+/* ===== v28: recently deleted ===== */
+.empty-mini{display:flex;align-items:center;gap:10px;padding:18px;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
+.empty-mini .ic{color:var(--good)}
+.tr-r{display:flex;align-items:center;gap:10px}
+.tr-r .m{flex:1;min-width:0}
+.tr-r .m b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.tr-r .btn{flex-shrink:0}
+
+/* ===== v29: e-invoicing (JoFotara) ===== */
+.ev-state{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.ev-state.on{background:var(--good-soft);border-color:transparent}
+.ev-state.on .ic{color:var(--good)}
+.ev-state span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ev-how{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--surface)}
+.ev-how summary{cursor:pointer;font-weight:700;color:var(--brand)}
+.ev-how p{margin:8px 0 0;line-height:1.8}
+.ev-ok{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--good-soft);margin:4px 0 10px}
+.ev-ok > .ic{color:var(--good);flex-shrink:0}
+.ev-ok .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ev-qr{flex-shrink:0;background:#fff;border-radius:8px;line-height:0}
+.ev-send{width:100%;margin:4px 0 10px}
+.ev-rej{margin:4px 0 8px}
+.mi .pill.sm{margin-inline-start:auto;font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--good-soft);color:var(--good)}
+
+/* ===== v30: people, invoices, more ===== */
+.ds-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ds-trio .tri{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:var(--r,18px);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh1,none);text-align:start;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.ds-trio .tri .label{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ds-trio .tri b{font-size:1.02rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-trio .tri b .sub{font-size:.7rem}
+.mgrp{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.mgrp h2{font-size:.95rem;margin:8px 2px 0;color:var(--muted);font-weight:700}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:760px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mtile{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r,18px);background:var(--surface);border:1px solid var(--line);text-align:start;font:inherit;color:inherit;cursor:pointer;min-height:64px;min-width:0}
+.mtile > .ic{width:40px;height:40px;padding:9px;border-radius:12px;background:var(--brand-soft);color:var(--brand);flex-shrink:0;box-sizing:border-box}
+.mtile span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mtile b{font-size:.95rem}
+.mtile small{color:var(--muted);font-size:.76rem;line-height:1.35}
+.mtile:active{transform:scale(.98)}
+
+/* v31 */
+.il-link{background:var(--surface-2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:.85rem;word-break:break-all;color:var(--ink);margin:10px 0}
+.ai-code{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--brand-soft);border-radius:14px;padding:14px;margin:12px 0}
+.ai-code b{font-size:1.8rem;letter-spacing:.12em;color:var(--brand-text)}
+.v31-back{display:inline-flex;margin-bottom:6px}
+.tx-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.tx-chips .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+.tx-chips .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.as-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px}
+.as-tot b{font-size:1.3rem}
+.tbl tfoot th{border-top:2px solid var(--line)}

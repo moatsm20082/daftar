@@ -2694,7 +2694,8 @@ function journal(){
   // wages earned (by attendance) and paid
   const ssOn = typeof ssEmpRate==="function";
   const wageDay = (date, ref, s, w) => { const ee = ssOn && s && s.ss ? w*ssEmpRate() : 0, er = ssOn && s && s.ss ? w*ssErRate() : 0, tx = s && num(s.taxMonthly) ? num(s.taxMonthly)/workDaysMonth(date) : 0;
-    E(date, ref, `${t("a52")} · ${(s||{}).name||""}`, [["52",w],["24",-(w-ee-tx)],["25",-ee],["26",-tx],["56",er],["25",-er]]); };
+    const wR = r2(w), eeR = r2(ee), txR = r2(tx), erR = r2(er);   // round each part first so the entry always balances
+    E(date, ref, `${t("a52")} · ${(s||{}).name||""}`, [["52",wR],["24",-(wR-eeR-txR)],["25",-eeR],["26",-txR],["56",erR],["25",-erR]]); };
   S.attendance.filter(came).forEach(x=>wageDay(x.date, x, staffById(x.staffId), dayPay(x).total));
   S.leaves.filter(l=>l.type!=="unpaid").forEach(l=>{ const s = staffById(l.staffId); if(!s) return; for(let d=l.from; d<=l.to; d=addDays(d,1)){ if(!isOff(d) && !attOf(s.id,d)) wageDay(d, l, s, dayRate(s,d)); } });
   S.payments.forEach(x=>{ const a = num(x.amount); E(x.date, x, `${x.kind==="salary"?t("fromSalary"):t("advance")} · ${(staffById(x.staffId)||{}).name||""}`, [["24",a],[payAcc(x.payBy), -a]]); });
@@ -3920,7 +3921,7 @@ function recMake(kind, id){
     fields:[{name:"day",label:t("recDay"),type:"number",value:day,min:1,maxv:28}],
     submit: async v=>{
       const d = Math.min(28, Math.max(1, parseInt(v.day)||day));
-      const snap = strip(x); ["no","files","createdAt","demo","void","srcId","inst"].forEach(k=>delete snap[k]);
+      const snap = strip(x); ["no","files","createdAt","demo","void","srcId","inst","einv","share","hist","recId"].forEach(k=>delete snap[k]);
       const ok = await save("recurring", newId(), {kind, srcId:id, day:d, start:addMonths(monthStartOf(x.date||today()),1).slice(0,7), data:snap, active:true, createdAt:Date.now()}, true);
       if(!ok){ toast(t("recNeedDb")); return false; }
       toast(t("recSaved",{d})); render(); return true; }});
@@ -3939,7 +3940,7 @@ async function recurRun(){
       for(; ym<=cur; ym = addMonths(ym+"-01",1).slice(0,7)){
         const date = `${ym}-${String(r.day).padStart(2,"0")}`; if(date>t0) break;
         const id = `rc-${r.id}-${ym}`; if(S[col].some(x=>x.id===id)) continue;
-        let data = {...r.data, date, createdAt:Date.now(), recId:r.id};
+        let data = {...r.data, date, createdAt:Date.now(), recId:r.id}; delete data.einv; delete data.share; delete data.hist;   // each copy is a new invoice: never the old one's official status or link
         if(col==="invoices"){ const span = r.data.dueDate && r.data.date ? Math.max(0, daysTo(r.data.dueDate)-daysTo(r.data.date)) : 0;
           data = {...data, no:nextNo("invoices", INV_PFX[r.data.type]||"S"), dueDate:addDays(date, span)}; data.total = invCalc(data).total; }
         if(col!=="invoices" && !unitById(data.unitId)) continue;
@@ -5767,14 +5768,22 @@ Object.assign(L, {
   nwCashT:["سكّر الصندوق","Close the till"], nwCash:["عدّ الكاش آخر اليوم، ودفتر بيقلك إذا في نقص أو زيادة.","Count the cash at the end of the day; Daftar tells you if it's short or over."],
   nwWeekT:["أسبوعك بالصوت","Your week, read out"], nwWeek:["كل خميس دفتر بيحكيلك أسبوعك، وبينبهك إذا صرفت أكثر من العادي. واسأله: «كم دفعت لأبو خالد؟»","Every Thursday Daftar reads you your week and flags unusual spending. Ask it: \"How much did I pay Abu Khaled?\""],
 });
-const NW_VER = "27";
+Object.assign(L,{ nwTrashT:["سلة المحذوفات","Recently deleted"], nwTrash:["حذفت إشي بالغلط؟ بترجّعه بكبسة من الإعدادات، لحد 30 يوم.","Deleted something by mistake? Restore it from Settings, up to 30 days."],
+  nwLinesT:["صوّر الفاتورة بكل أصنافها","Snap a full invoice"], nwLines:["دفتر بيقرأ كل سطر بالفاتورة (الصنف والكمية والسعر) وبيعبّيها لحاله.","Daftar reads every line (item, quantity, price) and fills the invoice for you."] });
+Object.assign(L,{ nwEinvT:["فواتير رسمية للضريبة","Official e-invoices"], nwEinv:["اربط دفتر مع جو فوترة، وكل فاتورة بيع بتنبعت للضريبة بكبسة وبترجع مع QR رسمي.","Link Daftar with JoFotara: each sale invoice goes to the tax department in one tap and comes back with an official QR."],
+  nwNavT:["أسهل وصول لكل إشي","Everything easier to reach"], nwNav:["تحت صار في «الناس» و«الفواتير» و«المزيد». وبالرئيسية: إلك، عليك، ومعك بالصندوق.","The bottom bar now has People, Invoices and More. Home shows owed to you, you owe, and cash on hand."] });
+Object.assign(L,{ nwLinkT:["الزبون بيفتح فاتورته برابط","Invoices by link"], nwLink:["ابعت للزبون رابط الفاتورة على الواتساب، بيفتحها وبيطبعها بدون حساب.","Send the customer a WhatsApp link; they open and print the invoice without an account."],
+  nwPunchT:["الدوام من تلفون العامل","Check-in from the worker's phone"], nwPunch:["كل عامل إله رابط، بيكبس «وصلت» و«روّحت» والوقت والموقع بينسجّلوا.","Each worker gets a link to tap arrived and left; time and location are recorded."],
+  nwTaxT:["تقرير الضريبة والأصول","Tax report and assets"], nwTax:["ضريبة المبيعات لكل فترة جاهزة للإقرار، وأرباح كل مشروع، والأصول الثابتة واستهلاكها. من «المزيد».","Sales tax for any period, profit by project, and fixed assets with depreciation. In More."],
+  nwAccT:["ادعُ محاسبك","Invite your accountant"], nwAcc:["كود دعوة لمحاسبك: يشوف بس، أو يشتغل معك بالحسابات.","An invite code for your accountant: view-only or full books."] });
+const NW_VER = "31";
 function nwSeen(){ try{ return localStorage.getItem("dnew")===NW_VER; }catch(e){ return true; } }
 function nwMark(){ try{ localStorage.setItem("dnew", NW_VER); }catch(e){} }
 function nwShow(){
   const live = Date.now() < Date.parse("2026-12-01T00:00:00+03:00");
   const it = (ic, k) => `<div class="nw-i"><span class="nw-ic">${icon(ic)}</span><div><b>${t(k+"T")}</b><span>${t(k)}</span></div></div>`;
   openSheet({ title:t("nwTitle"), noSave:true, html:`<div class="nw">
-    ${it("grid","nwBatch")}${it("send","nwRemind")}${it("wallet","nwCash")}${it("mic","nwWeek")}${live?it("trophy","nwInv"):""}
+    ${it("shield","nwEinv")}${it("link","nwLink")}${it("clock","nwPunch")}${it("file","nwTax")}${it("users","nwAcc")}${live?it("trophy","nwInv"):""}
     <div class="nw-act"><button type="button" class="btn primary" data-act="nwTry">${icon("camera")}${t("nwTry")}</button><button type="button" class="btn" data-act="nwOk">${t("nwOk")}</button></div></div>` });
   nwMark();
 }
@@ -6572,3 +6581,700 @@ Object.assign(A, {
     const b = `<button type="button" class="qtile q-cash" data-act="qCash">${icon("wallet")}<b>${esc(t("ccTile"))}</b><span>${esc(t("ccTileSub"))}</span></button>`;
     if(after) after.insertAdjacentHTML("afterend", b); else g.insertAdjacentHTML("afterbegin", b);
   }; }
+
+/* =====================================================================
+   v28
+   - «سلة المحذوفات»: anything deleted in the last 30 days comes back with one tap
+     (the database keeps the old copy of every change and deletion for 90 days).
+   - Mass deletion is stopped by the database (more than 150 in 10 minutes).
+   - A photographed invoice can become a full invoice with every line, not just a total.
+   ===================================================================== */
+Object.assign(L, {
+  trT:["سلة المحذوفات","Recently deleted"], trSub:["أي إشي انحذف آخر 30 يوم، بترجّعه بكبسة.","Anything deleted in the last 30 days comes back with one tap."],
+  trNone:["السلة فاضية. ما انحذف إشي آخر 30 يوم.","Nothing was deleted in the last 30 days."], trBack:["رجّعه","Restore"], trDone:["رجع ✅","Restored ✅"],
+  trBy:["حذفه {u}","Deleted by {u}"], trFail:["ما قدرت أرجّعه، جرّب كمان مرة.","Couldn't restore it, try again."],
+  eMassDel:["وقّفنا الحذف: انحذف كثير إشي بوقت قصير. إذا إنت اللي عم تحذف، استنى 10 دقائق. وأي إشي انحذف بترجّعه من «سلة المحذوفات».","Deleting paused: a lot was deleted in a short time. If it's you, wait 10 minutes. Anything deleted can be restored from «Recently deleted»."],
+  phOnPaper:["الاسم على الورقة: {x} (مش موجود عندك، اختاره أو ضيفه)","Name on the paper: {x} (not in your list, pick or add it)"],
+  pcHow:["كيف أسجّلها؟","Save it as"], pcQuick:["مبلغ واحد","One amount"], pcLines:["فاتورة بالأصناف ({n})","Invoice with items ({n})"],
+  trC_expenses:["مصروف","Expense"], trC_income:["دخل","Income"], trC_invoices:["فاتورة","Invoice"], trC_vouchers:["سند قبض أو دفع","Receipt or payment"],
+  trC_parties:["زبون أو مورد","Customer or supplier"], trC_staff:["موظف","Staff"], trC_items:["صنف","Item"], trC_cheques:["شيك","Cheque"],
+  trC_attendance:["دوام","Attendance"], trC_payments:["دفعة راتب","Pay"], trC_journals:["قيد","Journal entry"], trC_units:["مشروع أو فرع","Project or branch"],
+  trC_leaves:["إجازة","Leave"], trC_appointments:["موعد","Appointment"], trC_stockmoves:["حركة مخزون","Stock move"], trC_shifts:["وردية","Shift"],
+});
+
+/* ---------- the database stops a mass deletion: say so clearly ---------- */
+{ const _em = errMsg; errMsg = function(e){ const m = String((e && (e.message || e.error_description)) || ""); if(/too_many_deletes/.test(m)) return t("eMassDel"); return _em.apply(this, arguments); }; }
+
+/* ---------- «سلة المحذوفات» ---------- */
+const TR = { rows:[] };
+function trLabel(r){
+  const d = r.data || {}, what = L["trC_"+r.col] ? t("trC_"+r.col) : r.col;
+  const name = d.name || d.item || d.no || d.note || d.supplier || "";
+  const amt = d.amount!=null && d.amount!=="" ? num(d.amount) : (r.col==="invoices" && Array.isArray(d.lines) ? invCalc(d).total : null);
+  return { what, name:String(name).slice(0,60), amt, date:d.date||"" };
+}
+async function trashSheet(){
+  openSheet({ title:t("trT"), noSave:true, html:`<p class="sub">${t("trSub")}</p><div id="trBox"><span class="hint">${t("loading")}</span></div>` });
+  const { data, error } = window.DEMO_TEAM || window.DEMO_MODE ? {data:[], error:null} : await sb.rpc("trash_list", {p_limit:200});
+  TR.rows = !error && Array.isArray(data) ? data : [];
+  if(error){ const b = document.getElementById("trBox"); if(b) b.innerHTML = `<span class="hint">${t("eGeneric")}</span>`; return; }
+  trDraw();
+}
+function trDraw(){
+  const box = document.getElementById("trBox"); if(!box) return;
+  if(!TR.rows.length){ box.innerHTML = `<div class="empty-mini">${icon("check")}<span>${t("trNone")}</span></div>`; return; }
+  box.innerHTML = `<div class="list tr-list">${TR.rows.map(r=>{ const x = trLabel(r);
+    return `<div class="row static tr-r"><div class="m"><b>${esc(x.what)}${x.name?` · ${esc(x.name)}`:""}</b>
+      <span class="sub">${x.amt!=null?`<span class="num">${esc(moneyTxt(x.amt))}</span> · `:""}${x.date?fdate(x.date)+" · ":""}${esc(t("trBy",{u:r.email||"—"}))} · <span class="ltr num">${esc(String(r.at||"").slice(0,16).replace("T"," "))}</span></span></div>
+      <button type="button" class="btn sm primary" data-act="trBack" data-id="${esc(String(r.hid))}">${icon("repeat")}${t("trBack")}</button></div>`; }).join("")}</div>`;
+}
+Object.assign(A, {
+  trash: () => { closeSheet(); setTimeout(trashSheet, 80); },
+  trBack: async id => {
+    const btn = document.querySelector(`[data-act="trBack"][data-id="${CSS.escape(String(id))}"]`); if(btn) btn.disabled = true;
+    const { data, error } = await sb.rpc("trash_restore", {p_hid:Number(id)});
+    if(error || !data){ toast(t("trFail")); if(btn) btn.disabled = false; return; }
+    try{ applyLocal(data.col, data.id, data.data); }catch(e){}
+    TR.rows = TR.rows.filter(r=>String(r.hid)!==String(id)); trDraw(); toast(t("trDone")); render();
+  },
+});
+// the settings menu gets the entry, next to «سجل النشاط»
+{ const _ss = accountSheet; accountSheet = function(){ const r = _ss.apply(this, arguments);
+    try{ if(canDelete("records") && !window.DEMO_MODE){ const box = document.querySelector('#sheetBody [data-act="exportAll"]');
+      if(box && !document.querySelector('#sheetBody [data-act="trash"]')) box.insertAdjacentHTML("afterend", `<button type="button" class="mi" data-act="trash">${icon("repeat")}${t("trT")}</button>`); } }catch(e){}
+    return r; }; }
+
+/* ---------- a photographed invoice → a full invoice with every line ---------- */
+function phLines(j){
+  const items = (j.items||[]).filter(x=>x && x.name && (num(x.price)>0 || num(x.qty)>0)).slice(0,30);
+  if(items.length < 2) return null;
+  const r = Number(taxRate()) || 0, inc = !!ST().incTax, total = num(j.total);
+  const sum = items.reduce((s,x)=>s + (num(x.qty)||1)*num(x.price), 0);
+  const near = (a,b) => b>0 && Math.abs(a-b) <= Math.max(0.02, b*0.01);
+  let tax = 0, k = 1;
+  if(total && r && !near(sum, total) && near(sum*(1+r/100), total)){ tax = r; if(inc) k = 1 + r/100; }   // tax added on top of the line prices
+  else if(inc) tax = r;                                                                                // prices already include tax
+  return items.map(x=>({ name:String(x.name).slice(0,80), qty:num(x.qty)||1, price:Math.round(num(x.price)*k*1000)/1000, tax, disc:0 }));
+}
+{ const _pcs = pcSheet; pcSheet = function(){ const r = _pcs.apply(this, arguments);
+    try{
+      const lines = PC.kind==="bill" ? phLines(PC.j) : null; PC.lines = lines;
+      if(!lines){ PC.asInv = false; return r; }
+      const go = document.querySelector('#sheetBody .pc [data-act="pcGo"]'); if(!go) return r;
+      const chip = (val, on, label, ic) => `<button type="button" class="pc-c ${on?"on":""}" data-act="pcHow" data-id="${val}" aria-pressed="${on}">${icon(ic)}<b>${esc(label)}</b></button>`;
+      go.insertAdjacentHTML("beforebegin", `<div class="pc-g"><span class="flabel">${t("pcHow")}</span><div class="pc-row">${chip("quick", !PC.asInv, t("pcQuick"), "wallet")}${chip("lines", !!PC.asInv, t("pcLines",{n:lines.length}), "file")}</div></div>`);
+    }catch(e){}
+    return r; }; }
+{ const _go = A.pcGo; Object.assign(A, {
+  pcHow: id => { PC.asInv = id==="lines"; pcSheet(); },
+  pcGo: async () => {
+    if(!(PC.asInv && PC.kind==="bill" && PC.lines)) return _go();
+    const j = PC.j, sale = PC.dir==="in", type = sale ? "sale" : "purchase";
+    const who = sale ? (j.buyer || "") : (j.seller || j.merchant || "");
+    const p = who ? vxParty({party:who}, sale ? "sale" : "purchase") : null;
+    closeSheet();
+    setTimeout(()=>{
+      invForm(null, { type, lines:PC.lines, partyId:p ? p.id : "" });
+      setTimeout(()=>{
+        const d = document.getElementById("f_date"); if(d && j.date && j.date<=today()) d.value = j.date;
+        if(typeof invTotals==="function") try{ invTotals(); }catch(e){}
+        const top = document.getElementById("sheetBody");
+        if(top) top.insertAdjacentHTML("afterbegin", phNote(j, who && !p ? " · "+esc(t("phOnPaper",{x:who})) : ""));
+      }, 60);
+    }, 80);
+  },
+}); }
+
+/* =====================================================================
+   v29 — official invoices: the link with JoFotara (Jordan's national e-invoicing system)
+   - «الربط مع الضريبة» (owner): TIN, registered name, type, income-source sequence and the two keys from JoFotara.
+     The keys go straight to the server (function «einvoice»), encrypted there; the app never sees them again.
+   - Every sale invoice and return gets «ابعت للضريبة». Once accepted it carries JoFotara's QR, prints with it,
+     and can't be edited or deleted (the database refuses); corrections go through a return (credit note).
+   ===================================================================== */
+Object.assign(L, {
+  evT:["الربط مع الضريبة (جو فوترة)","E-invoicing (JoFotara)"], evMenu:["الربط مع الضريبة","E-invoicing (JoFotara)"],
+  evIntro:["اربط دفتر مع نظام الفوترة الوطني (جو فوترة)، وكل فاتورة بيع بتنبعت للضريبة بكبسة، وبترجع موقّعة ومعها QR رسمي.","Link Daftar with JoFotara: every sale invoice goes to the tax department in one tap and comes back signed with an official QR."],
+  evHow:["من وين بجيب هالمعلومات؟","Where do I get these?"],
+  evSteps:["1. ادخل على حساب شركتك بنظام جو فوترة (الفوترة الوطني).\n2. من صفحة ربط الأنظمة، اختار تسلسل مصدر الدخل تبعك، وأنشئ «رمز التعريف» (Client ID) و«المفتاح السري» (Secret Key).\n3. انسخهم هون زي ما هم. الرقم الضريبي والاسم لازم يكونوا بالحرف زي ما هم مسجّلين بالضريبة.","1. Sign in to your business account on JoFotara.\n2. On the system-linking page, pick your income-source sequence and create the Client ID and Secret Key.\n3. Paste them here as they are. The TIN and name must match your tax registration exactly."],
+  evTin:["الرقم الضريبي","Tax number (TIN)"], evName:["اسم الشركة زي ما هو بالضريبة","Name as registered with the tax department"],
+  evReg:["نوع التسجيل","Registration"], evRegSales:["مسجّل بضريبة المبيعات العامة","Registered for general sales tax"], evRegIncome:["مش مسجّل بالمبيعات (فاتورة دخل)","Not registered for sales tax (income invoice)"],
+  evSeq:["تسلسل مصدر الدخل","Income-source sequence"], evClient:["رمز التعريف (Client ID)","Client ID"], evSecret:["المفتاح السري (Secret Key)","Secret Key"],
+  evKeepKeys:["اتركهم فاضيين إذا ما بدك تغيّر المفاتيح","Leave empty to keep the current keys"],
+  evSave:["اربط","Link"], evSaved:["انربط دفتر مع جو فوترة ✅","Linked with JoFotara ✅"], evOn:["مربوط ✅","Linked ✅"], evOff:["مش مربوط","Not linked"],
+  evSent:["{n} فاتورة انبعتت","{n} invoices sent"], evUnlink:["افصل الربط","Unlink"], evUnlinkQ:["تفصل الربط مع جو فوترة؟","Unlink JoFotara?"],
+  evUnlinkTxt:["الفواتير اللي انبعتت بتضل زي ما هي. الفواتير الجديدة ما بتنبعت لحد ما ترجع تربط.","Sent invoices stay as they are. New ones won't be sent until you link again."], evUnlinked:["انفصل الربط","Unlinked"],
+  evSafe:["المفاتيح بتنحفظ مشفّرة بالسيرفر، وما حدا بيشوفها، ولا حتى إحنا.","The keys are stored encrypted on the server. Nobody can read them, not even us."],
+  evSend:["ابعت للضريبة","Send to JoFotara"], evSendQ:["تبعت الفاتورة {n} للضريبة؟","Send invoice {n} to JoFotara?"],
+  evSendTxt:["بعد ما تنبعت بتصير رسمية: ما بتقدر تعدّلها ولا تحذفها. إذا في غلط، بتعمل «مرتجع» (إشعار دائن) وبتبعته.","Once sent it is official: it can't be edited or deleted. To fix a mistake, make a return (credit note) and send it."],
+  evSending:["عم ببعتها…","Sending…"], evOk:["انبعتت للضريبة ✅","Sent to JoFotara ✅"], evOkSub:["فاتورة رسمية · رقم التسلسل {icv}","Official invoice · counter {icv}"],
+  evRej:["رفضتها الضريبة","Rejected by JoFotara"], evRejFix:["صلّح الفاتورة وابعتها مرة ثانية.","Fix the invoice and send it again."],
+  evLocked:["هاي الفاتورة انبعتت للضريبة: ما بتتعدّل ولا بتنحذف. للتصليح اعمل «مرتجع» وابعته.","This invoice was sent to JoFotara: it can't be edited or deleted. Make a return and send it to correct it."],
+  evQrNote:["فاتورة إلكترونية · نظام الفوترة الوطني","E-invoice · JoFotara"],
+  evE_not_linked:["اربط دفتر مع جو فوترة أول، من «حساب الشركة».","Link JoFotara first, from Business account."],
+  evE_income_has_tax:["شركتك مسجّلة «فاتورة دخل»، فما بصير يكون على السطر «{line}» ضريبة. خلّي الضريبة 0%.","Your company issues income invoices, so «{line}» can't carry tax. Set it to 0%."],
+  evE_bad_rate:["نسبة الضريبة {rate}% على «{line}» مش مقبولة عند الضريبة. المقبول: 1، 2، 3، 4، 5، 7، 8، 10، 16، أو 0.","Tax rate {rate}% on «{line}» isn't accepted. Allowed: 1, 2, 3, 4, 5, 7, 8, 10, 16 or 0."],
+  evE_buyer_required:["لازم تختار الزبون: الفاتورة الآجلة أو اللي فوق 10,000 دينار لازم عليها اسم المشتري.","Pick the customer: credit invoices and those over 10,000 JOD need the buyer's name."],
+  evE_future_date:["تاريخ الفاتورة بالمستقبل. الضريبة ما بتقبله.","The invoice date is in the future; JoFotara won't accept it."],
+  evE_credit_needs_sent_original:["ابعت الفاتورة الأصلية للضريبة أول، وبعدها المرتجع.","Send the original invoice first, then the return."],
+  evE_no_lines:["الفاتورة فاضية.","The invoice has no lines."], evE_zero_total:["مجموع الفاتورة صفر.","The invoice total is zero."],
+  evE_not_sale:["بس فواتير البيع والمرتجع بتنبعت للضريبة.","Only sale invoices and returns are sent."], evE_void:["الفاتورة ملغية.","The invoice is void."],
+  evE_jofotara_down:["نظام الضريبة مش راد هلأ. جرّب بعد شوي، ونفس الفاتورة ما بتنبعت مرتين.","JoFotara isn't answering. Try again shortly; it won't be sent twice."],
+  evE_keys_wrong:["المفاتيح غلط أو انتهت. طلّع مفاتيح جديدة من جو فوترة وحطها بـ «الربط مع الضريبة».","The keys are wrong or expired. Create new ones on JoFotara and update them."],
+  evE_owner_only:["بس صاحب الشركة.","Owner only."], evE_no_permission:["ما عندك صلاحية.","No permission."], evE_missing:["عبّي كل الخانات.","Fill in every field."], evE_missing_keys:["حط رمز التعريف والمفتاح السري.","Enter the Client ID and Secret Key."],
+  evE_server:["صار خطأ، جرّب كمان مرة.","Something went wrong, try again."],
+  evE_return_too_big:["المرتجع أكبر من الفاتورة الأصلية.","The return is bigger than the original invoice."],
+  evE_keys_unreadable:["المفاتيح المحفوظة ما عادت تنقرأ. حطها مرة ثانية بـ «الربط مع الضريبة».","The saved keys can't be read anymore. Enter them again in E-invoicing."],
+  evPend:["انبعتت وما وصل رد الضريبة لسا","Sent, no answer yet"], evPendSub:["الفاتورة مقفلة لحد ما يوصل الرد. ابعتها مرة ثانية، وما رح تنحسب مرتين.","The invoice is locked until the answer comes. Send again; it won't count twice."],
+  evRetry:["ابعتها مرة ثانية","Send again"],
+  evE_too_big:["الفاتورة كبيرة كثير. قسّمها على فاتورتين.","The invoice is too large. Split it in two."],
+  evE_pending_exists:["في فاتورة لسا مستنية رد الضريبة. ابعتها مرة ثانية لحد ما تنقبل، وبعدها بتقدر تفصل الربط.","An invoice is still waiting for JoFotara. Send it again until it's accepted, then you can unlink."],
+});
+
+const EV = { info:null, busy:false, qrLoading:null };
+async function evCall(body){
+  const { data } = await sb.auth.getSession(); const tok = data && data.session && data.session.access_token;
+  if(!tok) throw new Error("auth");
+  const r = await fetch(`${C.SUPABASE_URL}/functions/v1/einvoice`, { method:"POST", headers:{ apikey:C.SUPABASE_ANON_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json" }, body:JSON.stringify(body) });
+  let j = null; try{ j = await r.json(); }catch(e){}
+  return { status:r.status, j:j||{} };
+}
+function evErr(j){
+  if(!j) return t("evE_server");
+  if(j.err==="rejected") return /keys_wrong/.test(j.msg||"") ? t("evE_keys_wrong") : `${t("evRej")}: ${j.msg||""}`;
+  const k = "evE_"+(j.err||"server");
+  return L[k] ? t(k, {line:j.line||"", rate:j.rate!=null?j.rate:""}) : t("evE_server");
+}
+async function evLoad(){
+  if(window.DEMO_MODE || !sb || !CID) return;
+  try{ const { data, error } = await sb.rpc("einv_info"); if(!error && data) EV.info = data; }catch(e){}
+  if(EV.info && EV.info.on) evQrLib();
+}
+function evQrLib(){
+  if(window.qrcode) return Promise.resolve();
+  if(!EV.qrLoading) EV.qrLoading = new Promise(res=>{ const s = document.createElement("script"); s.src = "vendor/qrcode.js"; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+  return EV.qrLoading;
+}
+function evQrSvg(text, px){
+  try{ if(!window.qrcode || !text) return ""; const q = window.qrcode(0, "M"); q.addData(String(text), "Byte"); q.make();
+    const n = q.getModuleCount(), m = 2, size = n + m*2; let d = "";
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) d += `M${c+m} ${r+m}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }catch(e){ return ""; }
+}
+const evSent = x => !!(x && x.einv && x.einv.status==="ok");
+const evPending = x => !!(x && x.einv && x.einv.status==="pending");
+const evLockedInv = x => evSent(x) || evPending(x);
+async function evQrFor(x){ if(x.einv && x.einv.qr) return x.einv.qr; try{ const { data } = await sb.rpc("einv_qr", {p_invoice:x.id}); if(data){ x.einv.qr = data; return data; } }catch(e){} return ""; }
+const evCan = x => !!(EV.info && EV.info.on && x && ["sale","saleReturn"].includes(x.type) && !x.void && !x.hist);
+
+/* load the link status once the company is open */
+{ const _r = render; let done = false; render = function(){ const r = _r.apply(this, arguments);
+    if(!done && typeof S!=="undefined" && S.ready && S.screen==="app"){ done = true; evLoad(); }
+    return r; }; }
+
+/* database refusals, said plainly */
+{ const _em = errMsg; errMsg = function(e){ const m = String((e && (e.message || e.error_description)) || ""); if(/einv_locked|einv_server_only/.test(m)) return t("evLocked"); return _em.apply(this, arguments); }; }
+
+/* ---------- the link sheet (owner) ---------- */
+function evSheet(){
+  const i = EV.info || {on:false};
+  openSheet({ title:t("evT"), saveLabel:t("evSave"),
+    top:`<p class="sub">${t("evIntro")}</p>
+      <div class="ev-state ${i.on?"on":""}">${icon(i.on?"check":"alert")}<span><b>${t(i.on?"evOn":"evOff")}</b>${i.on?`<span class="sub">${esc(i.name||"")} · <span class="num ltr">${esc(i.tin||"")}</span> · ${t("evSent",{n:Number(i.count)||0})}</span>`:""}</span></div>
+      <details class="ev-how"><summary>${t("evHow")}</summary><p style="white-space:pre-line">${t("evSteps")}</p></details>`,
+    fields:[
+      {name:"tin", label:t("evTin"), value:i.tin||String(ST().taxNo||"").replace(/\D/g,""), max:20},
+      {name:"name", label:t("evName"), value:i.name||COMPANY.name||"", max:200},
+      {name:"reg", label:t("evReg"), type:"chips", options:[["sales",t("evRegSales")],["special",t("evRegSpecial")],["income",t("evRegIncome")]], value:i.reg||"sales"},
+      {name:"auto", label:t("evAuto"), type:"chips", options:[["1",t("evAutoOn")],["0",t("evAutoOff")]], value:(COMPANY.settings||{}).einvAuto?"1":"0"},
+      {name:"seq", label:t("evSeq"), value:i.seq||"", max:20},
+      {name:"client_id", label:t("evClient"), value:"", max:200, hint:i.on?`${t("evKeepKeys")} (${esc(i.hint||"")})`:""},
+      {name:"secret", label:t("evSecret"), value:"", max:400, type:"password", hint:i.on?t("evKeepKeys"):""},
+    ],
+    html:`<p class="hint">${icon("shield")} ${t("evSafe")}</p>${i.on?`<button type="button" class="linkbtn danger-link" data-act="evUnlink">${t("evUnlink")}</button>`:""}`,
+    submit: async f => {
+      const body = { mode:"save", tin:String(toEn(f.tin||"")).replace(/\D/g,""), name:String(f.name||"").trim(), reg:f.reg, seq:String(toEn(f.seq||"")).replace(/\D/g,""), client_id:String(f.client_id||"").trim(), secret:String(f.secret||"").trim() };
+      if(!body.tin || !body.name || !body.seq){ toast(t("evE_missing")); return false; }
+      const { status, j } = await evCall(body);
+      if(status!==200 || !j.ok){ toast(evErr(j)); return false; }
+      const auto = f.auto==="1"; if(!!(COMPANY.settings||{}).einvAuto !== auto) await applySettings({settings:{...(COMPANY.settings||{}), einvAuto:auto}});
+      await evLoad(); toast(t("evSaved")); return true;
+    } });
+  setTimeout(()=>{ const s = document.querySelector('#sheetBody [name="secret"]'); if(s){ s.type = "password"; s.autocomplete = "off"; } const c = document.querySelector('#sheetBody [name="client_id"]'); if(c) c.autocomplete = "off"; }, 30);
+}
+Object.assign(A, {
+  einvLink: () => { closeSheet(); setTimeout(evSheet, 80); },
+  evUnlink: () => { openSheet({ title:t("evUnlinkQ"), noSave:true, html:`<p class="sub">${t("evUnlinkTxt")}</p><div class="two"><button type="button" class="btn danger big" data-act="evUnlinkYes">${t("evUnlink")}</button><button type="button" class="btn big" data-act="closeSheet">${t("stKeep")}</button></div>` }); },
+  evUnlinkYes: async () => { const { status, j } = await evCall({mode:"remove"}); if(status!==200){ toast(evErr(j)); return; } EV.info = {on:false}; closeSheet(); toast(t("evUnlinked")); },
+});
+{ const _acc = accountSheet; accountSheet = function(){ const r = _acc.apply(this, arguments);
+    try{ if(ROLE==="owner" && !window.DEMO_MODE && LANG!=="__"){ const a = document.querySelector('#sheetBody [data-act="exportXls"]');
+      if(a && !document.querySelector('#sheetBody [data-act="einvLink"]')) a.insertAdjacentHTML("beforebegin", `<button type="button" class="mi" data-act="einvLink">${icon("shield")}${t("evMenu")}${EV.info&&EV.info.on?` <span class="pill ok sm">${t("evOn")}</span>`:""}</button>`); } }catch(e){}
+    return r; }; }
+
+/* ---------- on every sale invoice ---------- */
+{ const _vis = viewInvSheet; viewInvSheet = function(id){ const r = _vis.apply(this, arguments);
+    try{
+      const x = invById(id); if(!x) return r;
+      const grid = document.querySelector("#sheetBody .grid2"); if(!grid) return r;
+      if(evSent(x)){
+        grid.querySelectorAll('[data-act="editInv"]').forEach(b=>b.remove());
+        grid.insertAdjacentHTML("beforebegin", `<div class="ev-ok">${icon("check")}<span class="m"><b>${t("evOk")}</b><span class="sub">${t("evOkSub",{icv:esc(String(x.einv.icv||""))})}</span></span><span class="ev-qr" id="evQr"></span></div>`);
+        Promise.all([evQrLib(), evQrFor(x)]).then(([,qr])=>{ const q = document.getElementById("evQr"); if(q) q.innerHTML = evQrSvg(qr, 84); });
+      } else if(evPending(x)){
+        grid.querySelectorAll('[data-act="editInv"]').forEach(b=>b.remove());
+        grid.insertAdjacentHTML("beforebegin", `<div class="alert warn">${icon("clock")}<span><b>${t("evPend")}</b><br><span class="sub">${t("evPendSub")}</span></span></div>
+          <button type="button" class="btn primary big ev-send" data-act="einvGo" data-id="${esc(x.id)}">${icon("repeat")}${t("evRetry")}</button>`);
+      } else if(evCan(x)){
+        const rej = x.einv && x.einv.status==="rejected";
+        grid.insertAdjacentHTML("beforebegin", `${rej?`<div class="alert warn ev-rej">${icon("alert")}<span><b>${t("evRej")}</b><br>${esc(x.einv.msg||"")}<br><span class="sub">${t("evRejFix")}</span></span></div>`:""}
+          <button type="button" class="btn primary big ev-send" data-act="einvSend" data-id="${esc(x.id)}">${icon("shield")}${t("evSend")}</button>`);
+      }
+    }catch(e){}
+    return r; }; }
+{ const _ed = A.editInv; A.editInv = function(id){ const x = invById(id); if(evLockedInv(x)){ toast(t("evLocked")); return; } return _ed.apply(this, arguments); }; }
+Object.assign(A, {
+  einvSend: id => { const x = invById(id); if(!x) return;
+    openSheet({ title:t("evSendQ",{n:x.no||""}), noSave:true, html:`<p class="sub">${t("evSendTxt")}</p>
+      <div class="two"><button type="button" class="btn primary big" data-act="einvGo" data-id="${esc(id)}">${icon("shield")}${t("evSend")}</button><button type="button" class="btn big" data-act="viewInv" data-id="${esc(id)}">${t("cancel")}</button></div>` }); },
+  einvGo: async id => {
+    if(EV.busy) return; EV.busy = true;
+    const btn = document.querySelector('[data-act="einvGo"]'); if(btn){ btn.disabled = true; btn.textContent = t("evSending"); }
+    let res; try{ res = await evCall({mode:"send", invoice_id:id}); }catch(e){ res = {status:0, j:{err:"jofotara_down"}}; }
+    EV.busy = false;
+    const { status, j } = res, x = invById(id);
+    if(j && j.einv && x){ x.einv = j.einv; applyLocal("invoices", id, {...x}); }
+    if(status===200 && j.ok){ (window.dtrack||function(){})("einv_sent"); if(EV.info) EV.info.count = (Number(EV.info.count)||0) + (j.already?0:1); toast(t("evOk")); closeSheet(); setTimeout(()=>viewInvSheet(id), 80); render(); return; }
+    toast(evErr(j)); closeSheet(); setTimeout(()=>viewInvSheet(id), 80);
+  },
+});
+
+/* ---------- printed invoice: the official QR ---------- */
+{ const _doc = invDocHtml; invDocHtml = function(x){ let h = _doc.apply(this, arguments);
+    try{ if(evSent(x)){ const svg = evQrSvg(x.einv.qr, 120);
+      const blk = `<div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:10px;border-top:1px solid #ddd;page-break-inside:avoid">${svg}<div style="font-size:12px;line-height:1.6"><b>${esc(t("evQrNote"))}</b><br>UUID: <span style="direction:ltr;unicode-bidi:isolate">${esc(x.einv.uuid||"")}</span><br>ICV: ${esc(String(x.einv.icv||""))}</div></div>`;
+      const k = h.lastIndexOf("</body>"); h = k>=0 ? h.slice(0,k) + blk + h.slice(k) : h + blk; } }catch(e){}
+    return h; }; }
+{ const _pr = A.printInv; A.printInv = async function(id){ const x = invById(id); if(evSent(x)){ await evQrLib(); await evQrFor(x); } return _pr.apply(this, arguments); }; }
+
+/* =====================================================================
+   v30 — simpler sections
+   - Bottom bar: الرئيسية · الناس · + · الفواتير (المشاريع for project businesses) · المزيد
+   - «الناس»: customers and suppliers in one list, each with what they owe or are owed.
+   - «المزيد»: every other section as big tiles, grouped (money, work, tools).
+   - Home opens with three numbers: owed to you, you owe, cash on hand.
+   Nothing moves or disappears; it's all where it was, just easier to reach.
+   ===================================================================== */
+Object.assign(L, {
+  nvPeople:["الناس","People"], nvInv:["الفواتير","Invoices"], nvMore:["المزيد","More"],
+  nvPeopleSub:["الزباين والموردين وأرصدتهم","Customers, suppliers and balances"],
+  mrMoney:["الفلوس","Money"], mrWork:["الشغل","Work"], mrTools:["أدوات","Tools"],
+  mrMoves:["الحركات","Movements"], mrMovesS:["كل الدخل والمصاريف","All income and spending"],
+  mrCheques:["الشيكات","Cheques"], mrChequesS:["اللي إلك واللي عليك","In and out"],
+  mrRadar:["السيولة","Cash flow"], mrRadarS:["شو جاي الأسابيع الجاية","What's coming"],
+  mrReports:["التقارير","Reports"], mrReportsS:["الأرباح والمبيعات والمصاريف","Profit, sales, spending"],
+  mrStock:["المخزون","Stock"], mrStockS:["الأصناف والكميات","Items and quantities"],
+  mrGl:["المحاسبة","Accounting"], mrGlS:["القيود والحسابات (للمحاسب)","Journals and accounts (for your accountant)"],
+  mrUnitsS:["كل شغلة أو فرع لحاله","Each job or branch on its own"], mrTeam:["الفريق","Team"], mrTeamS:["العمال والدوام والرواتب","Staff, attendance, pay"],
+  mrPos:["نقطة بيع","Point of sale"], mrPosS:["كاشير سريع للمحل","Quick checkout"],
+  mrCash:["سكّر الصندوق","Close the till"], mrCashS:["عدّ الكاش","Count the cash"],
+  mrBank:["كشف البنك","Bank statement"], mrBankS:["صوّره وبينسجّل","Snap it to record"],
+  mrSnap:["صوّر","Snap"], mrSnapS:["وصل أو فاتورة أو شيك","Receipt, invoice or cheque"],
+  mrTrash:["سلة المحذوفات","Recently deleted"], mrTrashS:["رجّع اللي انحذف","Bring back deleted items"],
+  mrEinv:["الربط مع الضريبة","E-invoicing"], mrEinvS:["جو فوترة","JoFotara"],
+  mrAcct:["حساب الشركة","Business account"], mrAcctS:["الإعدادات والفريق والخصوصية","Settings, team, privacy"],
+  mrHelp:["الدعم","Support"], mrHelpS:["احكي معنا","Talk to us"],
+  trOwed:["إلك عند الناس","Owed to you"], trOwe:["عليك للناس","You owe"], trCash:["معك بالصندوق","Cash on hand"],
+});
+
+const V30_PROJ = ["contracting","realestate","events","manufacturing","agriculture"];
+const v30Proj = () => { try{ return V30_PROJ.includes(ST().type); }catch(e){ return false; } };
+S.v30 = S.v30 || null;
+
+/* where the bottom bar's highlight goes */
+function v30Cur(){
+  if(S.v30==="people" && S.view==="money" && S.btab==="parties") return "people";
+  if(S.v30==="invoices" && S.view==="money" && S.btab==="invoices") return "invoices";
+  if(S.view==="more") return "more";
+  if(S.view==="unit" || S.view==="units") return v30Proj() ? "units" : "more";
+  if(S.view==="money" || S.view==="team") return "more";
+  return "home";
+}
+{ const _shell = shell; shell = function(body){
+    let h = _shell.apply(this, arguments);
+    try{
+      const cur = v30Cur();
+      const it = (k, ic, l) => `<button class="nav-i ${cur===k?"on":""}" data-act="go" data-id="${k}" ${cur===k?'aria-current="page"':""}>${icon(ic)}<span>${esc(l)}</span></button>`;
+      const center = activeUnits().length ? "quick" : "newUnit";
+      const fourth = v30Proj() ? it("units","folder",tv("navUnits")) : it("invoices","file",t("nvInv"));
+      const nav = `<nav class="bottom-nav ds-nav" aria-label="${t("navHome")}">${it("home","home",t("navHome"))}${it("people","users",t("nvPeople"))}<button class="nav-c" data-act="${center}" aria-label="${t("whatAdd")}"><span>${icon("plus")}</span></button>${fourth}${it("more","grid",t("nvMore"))}</nav>`;
+      h = h.replace(/<nav class="bottom-nav ds-nav"[\s\S]*?<\/nav>/, nav);
+      const side = `${it("home","home",t("navHome"))}${it("people","users",t("nvPeople"))}${it("invoices","file",t("nvInv"))}${v30Proj()?it("units","folder",tv("navUnits")):""}${it("more","grid",t("nvMore"))}`;
+      h = h.replace(/(<nav class="side-nav"[^>]*>)[\s\S]*?(<button class="nav-i" data-act="support")/, `$1${side}$2`);
+    }catch(e){}
+    return h;
+  }; }
+
+{ const _go = A.go; A.go = function(id){
+    if(id==="people"){ S.v30 = "people"; S.view = "money"; S.btab = "parties"; scrollTo(0,0); render(); return; }
+    if(id==="invoices"){ S.v30 = "invoices"; S.view = "money"; S.btab = "invoices"; scrollTo(0,0); render(); return; }
+    if(id==="more"){ S.v30 = "more"; S.view = "more"; scrollTo(0,0); render(); return; }
+    S.v30 = null; return _go.apply(this, arguments);
+  }; }
+{ const _bt = A.btab; A.btab = function(id){ S.v30 = null; return _bt.apply(this, arguments); }; }
+A.owAll = () => { closeSheet(); S.pfilter = "customer"; A.go("people"); };
+
+/* «الناس» and «الفواتير»: one clear page each, without the row of money tabs */
+{ const _vb = viewBooks; viewBooks = function(){
+    if(S.v30==="people" && S.btab==="parties")
+      return pageHead(t("nvPeople"), t("nvPeopleSub"), `<button class="btn primary" data-act="newParty">${icon("plus")}${t("pNew")}</button>`) + viewParties();
+    if(S.v30==="invoices" && S.btab==="invoices")
+      return pageHead(t("nvInv"), "", `<div class="hbtns"><button class="btn" data-act="pos">${icon("bag")}${t("pos")}</button><button class="btn" data-act="newInv" data-id="purchase">${icon("minus")}${t("newPurchase")}</button><button class="btn primary" data-act="newInv" data-id="sale">${icon("plus")}${t("newSale")}</button></div>`) + viewInvoices();
+    return _vb.apply(this, arguments);
+  }; }
+
+/* «المزيد» */
+function viewMore(){
+  const tile = (act, id, ic, k) => `<button type="button" class="mtile" data-act="${act}" ${id!=null?`data-id="${esc(id)}"`:""}>${icon(ic)}<span><b>${esc(t(k))}</b><small>${esc(t(k+"S"))}</small></span></button>`;
+  const owner = ROLE==="owner" || !ROLE;
+  const money = [tile("mrTab","moves","wallet","mrMoves"), tile("mrTab","cheques","bank","mrCheques"), tile("mrTab","radar","radar","mrRadar"), tile("mrTab","reports","book","mrReports"), tile("mrTab","stock","grid","mrStock"), tile("mrTab","gl","file","mrGl")];
+  const work = [`<button type="button" class="mtile" data-act="go" data-id="units">${icon("folder")}<span><b>${esc(tv("navUnits"))}</b><small>${esc(t("mrUnitsS"))}</small></span></button>`, tile("go","team","users","mrTeam"), tile("pos",null,"bag","mrPos")];
+  const tools = [tile("qCash",null,"wallet","mrCash"), tile("bkOpen",null,"bank","mrBank"), tile("snap",null,"camera","mrSnap")];
+  if(typeof canDelete==="function" && canDelete("records") && !window.DEMO_MODE) tools.push(tile("trash",null,"repeat","mrTrash"));
+  if(owner && !window.DEMO_MODE) tools.push(tile("einvLink",null,"shield","mrEinv"));
+  tools.push(tile("account",null,"gear","mrAcct"), tile("support",null,"chat","mrHelp"));
+  const grp = (k, list) => `<section class="mgrp"><h2>${esc(t(k))}</h2><div class="mgrid">${list.join("")}</div></section>`;
+  return pageHead(t("nvMore"), "", "") + grp("mrMoney", money) + grp("mrWork", work) + grp("mrTools", tools);
+}
+Object.assign(A, { mrTab: id => { S.v30 = null; S.view = "money"; S.btab = id; scrollTo(0,0); render(); } });
+{ const _vh = viewHome; viewHome = function(){ if(S.view==="more") return viewMore(); return _vh.apply(this, arguments); }; }
+
+/* home: three numbers first */
+{ const _top = dsHomeTop; dsHomeTop = function(){
+    let h = _top.apply(this, arguments);
+    try{
+      let owed = 0, owe = 0;
+      (S.parties||[]).filter(p=>!p.archived && !p.walkIn).forEach(p=>{ const b = partyBal(p.id); if(b>0.005) owed += b; else if(b<-0.005) owe += -b; });
+      const cash = typeof cashExpected==="function" ? cashExpected() : 0;
+      const trio = `<div class="ds-trio">
+        <button type="button" class="tri" data-act="trGo" data-id="customer"><span class="label">${t("trOwed")}</span><b class="num pos">${money(Math.round(owed*1000)/1000)}</b></button>
+        <button type="button" class="tri" data-act="trGo" data-id="supplier"><span class="label">${t("trOwe")}</span><b class="num ${owe>0.005?"due":""}">${money(Math.round(owe*1000)/1000)}</b></button>
+        <button type="button" class="tri" data-act="qCash"><span class="label">${t("trCash")}</span><b class="num">${money(cash)}</b></button></div>`;
+      const k = h.indexOf('<div class="ds-acts');
+      h = k>=0 ? h.slice(0,k) + trio + h.slice(k) : trio + h;
+    }catch(e){}
+    return h;
+  }; }
+Object.assign(A, { trGo: id => { S.pfilter = id==="supplier" ? "supplier" : "customer"; A.go("people"); } });
+
+/* =====================================================================
+   v31
+   - «رابط للزبون»: the customer opens the invoice from WhatsApp, no account (daftarapp.co/i/#…).
+   - «رابط الدوام»: each worker records arrival and leaving from their own phone (daftarapp.co/w/#…).
+   - Recurring sale invoices can go to JoFotara by themselves.
+   - «تقرير الضريبة»: sales and purchases tax for any period, ready for the sales-tax return.
+   - «أرباح المشاريع والفروع»: profit of each project or branch side by side (cost centres).
+   - «الأصول الثابتة»: cars, equipment… with monthly straight-line depreciation in the books.
+   - «ادعُ محاسبك»: an invite code that joins as accountant or view-only.
+   - Special sales tax (an amount per line) for companies registered for it on JoFotara.
+   ===================================================================== */
+Object.assign(L, {
+  ilBtn:["رابط للزبون","Link for the customer"], ilT:["رابط الفاتورة","Invoice link"],
+  ilSub:["الزبون بيفتح الفاتورة من الرابط بدون حساب، وبيقدر يطبعها. ما بيشوف ولا إشي غيرها.","The customer opens the invoice from the link, no account needed, and can print it. They see nothing else."],
+  ilTxt:["مرحبا {p}،\nهاي فاتورتك رقم {n} من {co} بقيمة {x}:\n{link}\nشكراً إلك.","Hello {p},\nHere is invoice {n} from {co} for {x}:\n{link}\nThank you."],
+  ilSend:["ابعته على الواتساب","Send on WhatsApp"], ilCopy:["انسخ الرابط","Copy link"], ilCopied:["انسخ ✓","Copied ✓"], ilStop:["وقّف الرابط","Turn the link off"], ilStopped:["الرابط وقف","Link turned off"],
+  pkBtn:["رابط الدوام","Attendance link"], pkT:["رابط الدوام لـ {x}","Attendance link for {x}"],
+  pkSub:["{x} بيفتح الرابط من تلفونه وبيكبس «وصلت» و«روّحت». الوقت بينسجّل من السيرفر، والموقع إذا سمح.","{x} opens the link on their phone and taps «arrived» and «left». The time comes from the server; the location if they allow it."],
+  pkTxt:["مرحبا {x}،\nهاد رابط الدوام تبعك من {co}. افتحه كل يوم واكبس «وصلت» لما توصل و«روّحت» لما تروّح:\n{link}\nالرابط إلك لحالك، لا تبعته لحدا.","Hello {x},\nThis is your attendance link from {co}. Open it every day and tap «arrived» and «left»:\n{link}\nThe link is only for you; don't share it."],
+  pkNew:["رابط جديد","New link"], pkNewQ:["الرابط القديم بيوقف، وبتبعتله الجديد.","The old link stops working; send the new one."], pkLast:["آخر تسجيلات من تلفونه","Recent self check-ins"],
+  pkNone:["لسا ما سجّل من تلفونه.","No self check-ins yet."], pkMap:["الموقع","Location"], pkNoLoc:["بدون موقع","No location"], pkSelf:["من تلفونه","From their phone"],
+  evAuto:["الفواتير المتكررة","Recurring invoices"], evAutoOn:["بتنبعت للضريبة لحالها","Sent automatically"], evAutoOff:["أنا ببعتها بإيدي","I send them myself"],
+  evAutoSent:["انبعتت {n} فاتورة متكررة للضريبة","{n} recurring invoices sent to JoFotara"],
+  txT:["تقرير الضريبة","Tax report"], txSub:["ضريبة المبيعات اللي عليك، وضريبة المشتريات اللي إلك، لأي فترة.","Sales tax you owe and purchase tax you can claim, for any period."],
+  txP2:["هالشهرين","These two months"], txPp2:["الشهرين اللي قبل","Previous two months"], txPm:["هالشهر","This month"], txPlm:["الشهر الماضي","Last month"], txPy:["هالسنة","This year"],
+  txOut:["ضريبة المبيعات (عليك)","Output tax (you owe)"], txIn:["ضريبة المشتريات (إلك)","Input tax (you claim)"], txNet:["الصافي المستحق للضريبة","Net payable"], txOutS:["عليك","You owe"], txInS:["إلك","You claim"], txNetS:["الصافي للدفع","Net to pay"], txCreditS:["رصيد إلك","Credit"], txCredit:["إلك رصيد عند الضريبة","Tax credit"],
+  txRate:["النسبة","Rate"], txBase:["المبلغ قبل الضريبة","Taxable amount"], txTax:["الضريبة","Tax"], txSales:["المبيعات","Sales"], txRet:["المرتجعات","Returns"], txPurch:["المشتريات","Purchases"],
+  txSpecial:["الضريبة الخاصة","Special tax"], txEinv:["فواتير البيع للضريبة: انبعتت {a} من {b}","Sale invoices sent to JoFotara: {a} of {b}"], txXls:["صدّر Excel","Export Excel"], txPrint:["اطبع / PDF","Print / PDF"],
+  txNote:["الأرقام من فواتير البيع والشراء والمرتجعات بدفتر. راجعها مع محاسبك قبل الإقرار.","Figures come from your sale and purchase invoices and returns in Daftar. Review them with your accountant before filing."],
+  ccT:["أرباح المشاريع والفروع","Profit by project or branch"], ccSub:["كل مشروع أو فرع: دخله ومصاريفه وأجوره وربحه.","Each project or branch: income, costs, wages and profit."],
+  ccInc:["الدخل","Income"], ccExp:["المصاريف","Costs"], ccLab:["الأجور","Wages"], ccProfit:["الربح","Profit"], ccMargin:["الهامش","Margin"], ccAll:["الكل","All"], ccTotal:["المجموع","Total"], ccNone:["ما في مشاريع أو فروع.","No projects or branches yet."],
+  asT:["الأصول الثابتة","Fixed assets"], asSub:["السيارات والمعدات والأثاث… وقيمتها بتنزل كل شهر لحالها بالحسابات.","Cars, equipment, furniture… their value goes down every month in your books automatically."],
+  asNew:["أصل جديد","New asset"], asEdit:["عدّل الأصل","Edit asset"], asName:["اسم الأصل","Asset name"], asKind:["نوعه","Type"],
+  asK_car:["سيارة","Vehicle"], asK_equip:["معدات","Equipment"], asK_furn:["أثاث","Furniture"], asK_pc:["كمبيوتر وأجهزة","Computers"], asK_build:["مبنى","Building"], asK_other:["غيره","Other"],
+  asCost:["سعر الشراء","Cost"], asDate:["تاريخ الشراء","Purchase date"], asLife:["عمره (سنين)","Useful life (years)"], asSalv:["قيمته بالآخر (خردة)","Salvage value"],
+  asPay:["كيف دفعته؟","Paid by"], asPayCash:["كاش","Cash"], asPayBank:["بنك","Bank"], asPayOpen:["كان عندي من قبل","Already owned"],
+  asBook:["قيمته هلأ","Book value"], asDep:["استهلك لهلأ","Depreciated so far"], asMonthly:["كل شهر {x}","{x} a month"], asNone:["ما في أصول لسا.","No assets yet."],
+  asTotal:["قيمة كل الأصول هلأ","Total book value"], asSaved:["انحفظ الأصل","Asset saved"], asDel:["احذف","Delete"], asBuy:["شراء أصل · {x}","Asset bought · {x}"], asDepTxt:["استهلاك · {x}","Depreciation · {x}"],
+  a18:["الأصول الثابتة","Fixed assets"], a19:["مجمع الاستهلاك","Accumulated depreciation"], a58:["مصروف الاستهلاك","Depreciation expense"],
+  aiT:["ادعُ محاسبك","Invite your accountant"], aiSub:["محاسبك بيدخل على دفتر شركتك من حسابه، وبيشوف التقارير ويطلّع Excel.","Your accountant joins your company from their own account to see reports and export to Excel."],
+  aiRole:["شو بيقدر يعمل؟","What can they do?"], aiViewer:["يشوف ويطلّع تقارير بس","View and export only"], aiAcc:["يشتغل معك بالحسابات","Work on the books"],
+  aiMake:["اعمل كود دعوة","Create invite code"], aiCode:["كود الدعوة","Invite code"], aiValid:["صالح 7 أيام","Valid for 7 days"], aiCopyL:["انسخ الرسالة","Copy message"],
+  aiTxt:["مرحبا،\nضفتك على دفتر شركة {co}. نزّل دفتر من daftarapp.co/get وافتح حساب جديد، وبعدها اكتب كود الدعوة:\n{code}\nالكود صالح 7 أيام.","Hello,\nI've added you to {co} on Daftar. Get Daftar from daftarapp.co/get, create an account, then enter this invite code:\n{code}\nThe code is valid for 7 days."],
+  lnStax:["ضريبة خاصة","Special tax"], evRegSpecial:["مسجّل بضريبة المبيعات الخاصة","Registered for special sales tax"],
+  evE_special_not_registered:["على السطر «{line}» ضريبة خاصة، بس شركتك مش مسجّلة بالضريبة الخاصة بإعدادات الربط.","«{line}» has special tax, but your company isn't set as special-tax registered."],
+  evE_special_with_inc_tax:["مع الضريبة الخاصة لازم الأسعار تكون قبل الضريبة. طفّي «الأسعار شاملة الضريبة».","With special tax, prices must be before tax. Turn off «prices include tax»."],
+});
+
+const v31Tok = () => { const b = crypto.getRandomValues(new Uint8Array(18)); return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+const v31Copy = async (txt, btn) => { try{ await navigator.clipboard.writeText(txt); if(btn) btn.textContent = t("ilCopied"); }catch(e){ prompt("", txt); } };
+const v31Base = "https://daftarapp.co";
+const v31Back = () => `<button type="button" class="linkbtn v31-back" data-act="go" data-id="more">${t("nvMore")}</button>`;
+
+/* ---------- 1. invoice link for the customer ---------- */
+function ilLink(x){ return `${v31Base}/i/#${x.share}`; }
+function ilSheet(id){
+  const x = invById(id); if(!x || !x.share) return;
+  const link = ilLink(x);
+  openSheet({ title:t("ilT"), noSave:true, html:`<p class="sub">${t("ilSub")}</p>
+    <div class="il-link ltr">${esc(link)}</div>
+    <div class="two"><button type="button" class="btn primary big" data-act="ilSend" data-id="${esc(id)}">${icon("send")}${t("ilSend")}</button><button type="button" class="btn big" data-act="ilCopy" data-id="${esc(id)}">${icon("file")}${t("ilCopy")}</button></div>
+    <button type="button" class="linkbtn danger-link" data-act="ilStop" data-id="${esc(id)}">${t("ilStop")}</button>` });
+}
+Object.assign(A, {
+  invLink: async id => { const x = invById(id); if(!x) return;
+    if(!x.share){ const share = v31Tok(); if(!(await save("invoices", id, {...strip(x), share}, true))) return; x.share = share; }
+    (window.dtrack||function(){})("inv_link"); ilSheet(id); },
+  ilSend: id => { const x = invById(id); if(!x) return; const p = partyById(x.partyId) || {};
+    openWaText(p.phone, t("ilTxt",{p:p.name||"", n:x.no||"", co:(COMPANY&&COMPANY.name)||"", x:moneyTxt(invCalc(x).total), link:ilLink(x)})); },
+  ilCopy: id => { const x = invById(id); if(x) v31Copy(ilLink(x), document.querySelector('[data-act="ilCopy"]')); },
+  ilStop: async id => { const x = invById(id); if(!x) return; const d = strip(x); delete d.share; if(await save("invoices", id, d, true)){ delete x.share; closeSheet(); toast(t("ilStopped")); } },
+});
+{ const _vis = viewInvSheet; viewInvSheet = function(id){ const r = _vis.apply(this, arguments);
+    try{ const x = invById(id), grid = document.querySelector("#sheetBody .grid2");
+      if(x && grid && !x.void && ["sale","saleReturn","quote","saleOrder"].includes(x.type) && !window.DEMO_MODE && canWrite("invoices") && !grid.querySelector('[data-act="invLink"]'))
+        grid.insertAdjacentHTML("beforeend", `<button type="button" class="btn" data-act="invLink" data-id="${esc(id)}">${icon("link")}${t("ilBtn")}</button>`);
+    }catch(e){}
+    return r; }; }
+
+/* ---------- 2. worker's own attendance link ---------- */
+function pkLink(s){ return `${v31Base}/w/#${s.punch}`; }
+function pkSheet(id){
+  const s = staffById(id); if(!s || !s.punch) return;
+  const recent = (S.attendance||[]).filter(a=>a.staffId===id && a.self).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,7);
+  const mapA = l => l && l.lat!=null ? `<a href="https://maps.google.com/?q=${encodeURIComponent(l.lat+","+l.lng)}" target="_blank" rel="noopener">${t("pkMap")}</a>` : `<span class="sub">${t("pkNoLoc")}</span>`;
+  openSheet({ title:t("pkT",{x:s.name}), noSave:true, html:`<p class="sub">${t("pkSub",{x:esc(s.name)})}</p>
+    <div class="il-link ltr">${esc(pkLink(s))}</div>
+    <div class="two"><button type="button" class="btn primary big" data-act="pkSend" data-id="${esc(id)}">${icon("send")}${t("ilSend")}</button><button type="button" class="btn big" data-act="pkCopy" data-id="${esc(id)}">${icon("file")}${t("ilCopy")}</button></div>
+    <h3 class="sec-h">${t("pkLast")}</h3>
+    ${recent.length ? `<div class="list">${recent.map(a=>`<div class="row static"><div class="m"><b>${fdate(a.date)}</b><span class="sub"><span class="num">${esc(a.in||"—")}</span> ${mapA(a.locIn)} · <span class="num">${esc(a.out||"—")}</span> ${a.out?mapA(a.locOut):""}</span></div></div>`).join("")}</div>` : `<p class="hint">${t("pkNone")}</p>`}
+    <button type="button" class="linkbtn" data-act="pkReset" data-id="${esc(id)}">${t("pkNew")}</button><p class="hint">${t("pkNewQ")}</p>` });
+}
+Object.assign(A, {
+  punchLink: async id => { const s = staffById(id); if(!s) return;
+    if(!s.punch){ const punch = v31Tok(); if(!(await save("staff", id, {...strip(s), punch}, true))) return; s.punch = punch; }
+    (window.dtrack||function(){})("punch_link"); pkSheet(id); },
+  pkSend: id => { const s = staffById(id); if(s) openWaText(s.phone, t("pkTxt",{x:s.name, co:(COMPANY&&COMPANY.name)||"", link:pkLink(s)})); },
+  pkCopy: id => { const s = staffById(id); if(s) v31Copy(pkLink(s), document.querySelector('[data-act="pkCopy"]')); },
+  pkReset: async id => { const s = staffById(id); if(!s) return; const punch = v31Tok(); if(await save("staff", id, {...strip(s), punch}, true)){ s.punch = punch; pkSheet(id); } },
+});
+{ const _card = accountCard; accountCard = function(s, k){ let h = _card.apply(this, arguments);
+    try{ if(S.view==="team" && s && canWrite("staff") && !window.DEMO_MODE)
+      h = h.replace('<div class="st-acts">', `<div class="st-acts"><button type="button" class="iconbtn sm" data-act="punchLink" data-id="${esc(s.id)}" aria-label="${t("pkBtn")} ${esc(s.name)}" title="${t("pkBtn")}">${icon("clock")}</button>`); }catch(e){}
+    return h; }; }
+
+/* ---------- 3. recurring sale invoices → JoFotara by themselves ---------- */
+{ const _rr = recurRun; recurRun = async function(){
+    const before = new Set((S.invoices||[]).map(x=>x.id));
+    const r = await _rr.apply(this, arguments);
+    try{
+      if(!((COMPANY&&COMPANY.settings||{}).einvAuto && EV.info && EV.info.on)) return r;
+      const fresh = (S.invoices||[]).filter(x=>!before.has(x.id) && x.recId && x.type==="sale" && !x.void && !(x.einv && x.einv.status));
+      let n = 0;
+      for(const x of fresh){ const { status, j } = await evCall({mode:"send", invoice_id:x.id}); if(j && j.einv){ x.einv = j.einv; applyLocal("invoices", x.id, {...x}); } if(status===200 && j.ok) n++; }
+      if(n){ toast(t("evAutoSent",{n})); render(); }
+    }catch(e){}
+    return r; }; }
+
+/* ---------- 4. tax report ---------- */
+const TX = { per:"p2" };
+function txRange(p){
+  const td = today(), m = Number(td.slice(5,7)), y = td.slice(0,4);
+  const start2 = mm => `${y}-${String(mm).padStart(2,"0")}-01`;
+  if(p==="p2"){ const s = start2(m%2 ? m : m-1); return [s, monthEnd(addMonths(s,1))]; }
+  if(p==="pp2"){ const s = addMonths(start2(m%2 ? m : m-1), -2); return [s, monthEnd(addMonths(s,1))]; }
+  if(p==="pm"){ const s = monthStartOf(td); return [s, monthEnd(s)]; }
+  if(p==="plm"){ const s = addMonths(monthStartOf(td),-1); return [s, monthEnd(s)]; }
+  return [`${y}-01-01`, `${y}-12-31`];
+}
+function txData(a, b){
+  const inR = d => d>=a && d<=b, by = {}, add = (side, rate, base, tax) => { const k = side+"|"+rate; by[k] = by[k] || {side, rate, base:0, tax:0}; by[k].base += base; by[k].tax += tax; };
+  let stax = 0, sales = 0, sent = 0;
+  liveInv().filter(x=>inR(x.date||"")).forEach(x=>{
+    const s = {sale:["out",1], saleReturn:["out",-1], purchase:["in",1], purchaseReturn:["in",-1]}[x.type]; if(!s) return;
+    const c = invCalc(x);
+    (c.rows||[]).forEach(r=>{ add(s[0], Math.round(r.rt*10000)/100, s[1]*num(r.netA), s[1]*num(r.taxA)); });
+    if(s[0]==="out"){ stax += s[1]*num(c.stax||0); if(x.type==="sale"){ sales++; if(x.einv && x.einv.status==="ok") sent++; } }
+  });
+  const rows = Object.values(by).sort((p,q)=>p.side.localeCompare(q.side) || q.rate-p.rate);
+  const out = rows.filter(r=>r.side==="out").reduce((s,r)=>s+r.tax,0), inn = rows.filter(r=>r.side==="in").reduce((s,r)=>s+r.tax,0);
+  return { rows, out, inn, stax, net:out+stax-inn, sales, sent };
+}
+function viewTaxRep(){
+  const [a, b] = txRange(TX.per), d = txData(a, b);
+  const chip = (k, l) => `<button type="button" class="chip ${TX.per===k?"on":""}" data-act="txPer" data-id="${k}" aria-pressed="${TX.per===k}">${t(l)}</button>`;
+  const tbl = side => { const rs = d.rows.filter(r=>r.side===side); if(!rs.length) return `<p class="hint">—</p>`;
+    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t("txRate")}</th><th class="n">${t("txBase")}</th><th class="n">${t("txTax")}</th></tr></thead><tbody>${rs.map(r=>`<tr><td class="num">${r.rate}%</td><td class="n">${money(Math.round(r.base*1000)/1000)}</td><td class="n">${money(Math.round(r.tax*1000)/1000)}</td></tr>`).join("")}</tbody></table></div>`; };
+  return v31Back() + pageHead(t("txT"), t("txSub"), `<div class="hbtns"><button class="btn" data-act="txXls">${icon("file")}${t("txXls")}</button><button class="btn" data-act="txPrint">${icon("file")}${t("txPrint")}</button></div>`)
+    + `<div class="chips tx-chips">${chip("p2","txP2")}${chip("pp2","txPp2")}${chip("pm","txPm")}${chip("plm","txPlm")}${chip("py","txPy")}</div>
+    <p class="sub">${esc(t("glFromTo",{a:a, b:b}))}</p>
+    <div class="ds-trio"><div class="tri"><span class="label">${t("txOutS")}</span><b class="num">${money(Math.round((d.out+d.stax)*1000)/1000)}</b></div><div class="tri"><span class="label">${t("txInS")}</span><b class="num">${money(Math.round(d.inn*1000)/1000)}</b></div><div class="tri"><span class="label">${t(d.net>=0?"txNetS":"txCreditS")}</span><b class="num ${d.net>0?"due":"pos"}">${money(Math.round(Math.abs(d.net)*1000)/1000)}</b></div></div>
+    <section class="panel"><h3 class="sec-h">${t("txOut")}</h3>${tbl("out")}${d.stax?`<p class="sub">${t("txSpecial")}: ${money(Math.round(d.stax*1000)/1000)}</p>`:""}</section>
+    <section class="panel"><h3 class="sec-h">${t("txIn")}</h3>${tbl("in")}</section>
+    ${EV.info && EV.info.on ? `<p class="sub">${esc(t("txEinv",{a:d.sent, b:d.sales}))}</p>` : ""}
+    <p class="hint">${t("txNote")}</p>`;
+}
+function v31Xls(name, sheets){
+  const x = v => String(v??"").replace(/[<>&"]/g, c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
+  const sh = (n, rows) => `<Worksheet ss:Name="${x(n).slice(0,31)}"><Table>${rows.map((r,i)=>`<Row>${r.map(v=>typeof v==="number"&&isFinite(v)?`<Cell${i?"":' ss:StyleID="h"'}><Data ss:Type="Number">${Math.round(v*1000)/1000}</Data></Cell>`:`<Cell${i?"":' ss:StyleID="h"'}><Data ss:Type="String">${x(v)}</Data></Cell>`).join("")}</Row>`).join("")}</Table></Worksheet>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/></Style></Styles>${sheets.map(([n,r])=>sh(n,r)).join("")}</Workbook>`;
+  const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([xml],{type:"application/vnd.ms-excel"})); el.download = name; el.click(); setTimeout(()=>URL.revokeObjectURL(el.href), 4000);
+}
+Object.assign(A, {
+  taxRep: () => { closeSheet(); S.v30 = "more"; S.view = "taxrep"; scrollTo(0,0); render(); },
+  txPer: id => { TX.per = id; render(); },
+  txXls: () => { const [a,b] = txRange(TX.per), d = txData(a,b);
+    v31Xls(`daftar-tax-${a}-${b}.xls`, [[t("txT"), [[t("txRate"), t("txOut")+" · "+t("txBase"), t("txTax")], ...d.rows.filter(r=>r.side==="out").map(r=>[r.rate+"%", r.base, r.tax]), [], [t("txRate"), t("txIn")+" · "+t("txBase"), t("txTax")], ...d.rows.filter(r=>r.side==="in").map(r=>[r.rate+"%", r.base, r.tax]), [], [t("txSpecial"), "", d.stax], [t("txNet"), "", d.net]]]]); },
+  txPrint: () => { const [a,b] = txRange(TX.per), d = txData(a,b), f = v => (Math.round(v*1000)/1000).toFixed(3);
+    const tb = side => `<table style="width:100%;border-collapse:collapse;margin:8px 0 16px">${["<tr><th style='text-align:start'>"+esc(t("txRate"))+"</th><th style='text-align:end'>"+esc(t("txBase"))+"</th><th style='text-align:end'>"+esc(t("txTax"))+"</th></tr>"].concat(d.rows.filter(r=>r.side===side).map(r=>`<tr><td>${r.rate}%</td><td style="text-align:end">${f(r.base)}</td><td style="text-align:end">${f(r.tax)}</td></tr>`)).join("")}</table>`;
+    printDoc(`<h2>${esc(t("txT"))} · ${esc((COMPANY&&COMPANY.name)||"")}</h2><p>${esc(t("glFromTo",{a,b}))}</p><h3>${esc(t("txOut"))}</h3>${tb("out")}${d.stax?`<p>${esc(t("txSpecial"))}: ${f(d.stax)}</p>`:""}<h3>${esc(t("txIn"))}</h3>${tb("in")}<h3>${esc(t(d.net>=0?"txNet":"txCredit"))}: ${f(Math.abs(d.net))}</h3><p style="color:#666">${esc(t("txNote"))}</p>`); },
+});
+
+/* ---------- 5. profit by project or branch (cost centres) ---------- */
+const CC5 = { per:"pm" };
+function ccRange(p){ const td = today(); if(p==="pm") return [monthStartOf(td), monthEnd(monthStartOf(td))]; if(p==="plm"){ const s = addMonths(monthStartOf(td),-1); return [s, monthEnd(s)]; } if(p==="py") return [td.slice(0,4)+"-01-01", td.slice(0,4)+"-12-31"]; return [null, null]; }
+function viewCostCentres(){
+  const [a, b] = ccRange(CC5.per), us = (S.units||[]).filter(u=>u.status!=="deleted");
+  const chip = (k, l) => `<button type="button" class="chip ${CC5.per===k?"on":""}" data-act="ccPer" data-id="${k}" aria-pressed="${CC5.per===k}">${t(l)}</button>`;
+  const rows = us.map(u=>({u, ...unitTotals(u.id, a, b)})).filter(r=>r.inc||r.cost||CC5.per==="all");
+  const T0 = rows.reduce((s,r)=>({inc:s.inc+r.inc, exp:s.exp+r.exp, lab:s.lab+r.lab, profit:s.profit+r.profit}), {inc:0,exp:0,lab:0,profit:0});
+  const pct = r => r.inc>0 ? Math.round(r.profit/r.inc*100)+"%" : "—";
+  const head = v31Back() + pageHead(t("ccT"), t("ccSub"), `<button class="btn" data-act="ccXls">${icon("file")}${t("txXls")}</button>`) + `<div class="chips tx-chips">${chip("pm","txPm")}${chip("plm","txPlm")}${chip("py","txPy")}${chip("all","ccAll")}</div>`;
+  if(!rows.length) return head + `<p class="hint">${t("ccNone")}</p>`;
+  return head + `<div class="tbl-wrap panel"><table class="tbl"><thead><tr><th>${esc(tv("unit"))}</th><th class="n">${t("ccInc")}</th><th class="n">${t("ccExp")}</th><th class="n">${t("ccLab")}</th><th class="n">${t("ccProfit")}</th><th class="n">${t("ccMargin")}</th></tr></thead>
+    <tbody>${rows.sort((p,q)=>q.profit-p.profit).map(r=>`<tr><td><button type="button" class="linkbtn" data-act="openUnit" data-id="${esc(r.u.id)}">${esc(r.u.name)}</button></td><td class="n">${money(Math.round(r.inc))}</td><td class="n">${money(Math.round(r.exp))}</td><td class="n">${money(Math.round(r.lab))}</td><td class="n ${r.profit<0?"due":"pos"}">${money(Math.round(r.profit))}</td><td class="n num">${pct(r)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><th>${t("ccTotal")}</th><th class="n">${money(Math.round(T0.inc))}</th><th class="n">${money(Math.round(T0.exp))}</th><th class="n">${money(Math.round(T0.lab))}</th><th class="n">${money(Math.round(T0.profit))}</th><th class="n num">${pct(T0)}</th></tr></tfoot></table></div>`;
+}
+Object.assign(A, {
+  costCentres: () => { closeSheet(); S.v30 = "more"; S.view = "ccrep"; scrollTo(0,0); render(); },
+  ccPer: id => { CC5.per = id; render(); },
+  ccXls: () => { const [a,b] = ccRange(CC5.per); v31Xls(`daftar-units-${today()}.xls`, [[t("ccT"), [[tv("unit"), t("ccInc"), t("ccExp"), t("ccLab"), t("ccProfit")], ...(S.units||[]).map(u=>{ const r = unitTotals(u.id,a,b); return [u.name, r.inc, r.exp, r.lab, r.profit]; })]]]); },
+});
+if(!A.openUnit) A.openUnit = id => { S.v30 = null; S.view = "unit"; S.uid = id; scrollTo(0,0); render(); };
+
+/* ---------- 6. fixed assets ---------- */
+if(!COLS.includes("assets")) COLS.push("assets"); S.assets = S.assets || [];
+[["18","1"],["19","1"],["58","5"]].forEach(a=>{ if(!ACC_BASE.some(x=>x[0]===a[0])) ACC_BASE.push(a); });
+const AS_K = ["car","equip","furn","pc","build","other"];
+function asCalc(x, upto){
+  const cost = num(x.cost), salv = Math.min(Math.max(0, num(x.salvage)), cost), months = Math.max(1, Math.round(num(x.life||5)*12));
+  const base = r2(cost - salv), per = r2(base/months), last = r2(base - per*(months-1)), start = addMonths(monthStartOf(x.date||today()), 1);
+  const lim = upto || today(); let n = 0; for(let m = start; n < months && monthEnd(m) <= lim; m = addMonths(m,1)) n++;
+  const amt = i => i === months-1 ? last : per;   // the last month takes the rounding remainder
+  const dep = n >= months ? base : r2(per*n);
+  return { cost, salv, months, per, last, amt, start, n, dep, book:r2(cost-dep) };
+}
+{ const _j = journal; journal = function(){ const out = _j.apply(this, arguments);
+    try{
+      const push = (date, ref, txt, lines) => { const ls = lines.filter(l=>Math.abs(l[1])>0.004).map(([acc,amt])=>({acc, dr:amt>0?r2(amt):0, cr:amt<0?r2(-amt):0, note:""})); if(ls.length) out.push({date, ref, txt, auto:true, lines:ls}); };
+      (S.assets||[]).filter(x=>!x.archived && num(x.cost)>0 && x.date).forEach(x=>{
+        const c = asCalc(x), credit = x.payBy==="open" ? "33" : x.payBy==="bank" ? "12" : "11";
+        push(x.date, x, t("asBuy",{x:x.name}), [["18", c.cost], [credit, -c.cost]]);
+        for(let i=0, m=c.start; i<c.n; i++, m=addMonths(m,1)) push(monthEnd(m), x, t("asDepTxt",{x:x.name}), [["58", c.amt(i)], ["19", -c.amt(i)]]);
+      });
+      out.sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+    }catch(e){}
+    return out; }; }
+function viewAssets(){
+  const list = (S.assets||[]).filter(x=>!x.archived), tot = list.reduce((s,x)=>s+asCalc(x).book, 0);
+  return v31Back() + pageHead(t("asT"), t("asSub"), canWrite("assets") ? `<button class="btn primary" data-act="asNew">${icon("plus")}${t("asNew")}</button>` : "")
+    + (list.length ? `<div class="as-tot panel"><span class="label">${t("asTotal")}</span><b class="num">${money(Math.round(tot))}</b></div>
+      <div class="list panel">${list.map(x=>{ const c = asCalc(x); return `<button type="button" class="row" data-act="asEdit" data-id="${esc(x.id)}"><div class="m"><b>${esc(x.name)}</b><span class="sub">${esc(t("asK_"+(AS_K.includes(x.kind)?x.kind:"other")))} · ${fdate(x.date)}</span><span class="sub">${esc(t("asMonthly",{x:moneyTxt(c.per)}))} · ${t("asDep")} ${esc(moneyTxt(c.dep))}</span></div><div class="r"><b class="num">${money(Math.round(c.book))}</b></div></button>`; }).join("")}</div>`
+      : `<p class="hint">${t("asNone")}</p>`);
+}
+function asForm(id){
+  const x = id ? (S.assets||[]).find(a=>a.id===id) : null;
+  openSheet({ title:t(x?"asEdit":"asNew"), saveLabel:t("save"),
+    fields:[
+      {name:"name", label:t("asName"), value:x?x.name:"", max:80},
+      {name:"kind", label:t("asKind"), type:"chips", options:AS_K.map(k=>[k, t("asK_"+k)]), value:x?x.kind:"car"},
+      {name:"cost", label:t("asCost"), value:x?x.cost:""},
+      {name:"date", label:t("asDate"), type:"date", value:x?x.date:today()},
+      {name:"life", label:t("asLife"), value:x?x.life:5},
+      {name:"salvage", label:t("asSalv"), value:x?x.salvage:0},
+      {name:"payBy", label:t("asPay"), type:"chips", options:[["cash",t("asPayCash")],["bank",t("asPayBank")],["open",t("asPayOpen")]], value:x?x.payBy:"cash"},
+    ],
+    html: x && canDelete("assets") ? `<button type="button" class="linkbtn danger-link" data-act="asDel" data-id="${esc(x.id)}">${t("asDel")}</button>` : "",
+    submit: async f => {
+      const cost = num(toEn(f.cost)), life = num(toEn(f.life)), salvage = num(toEn(f.salvage));
+      if(!String(f.name||"").trim() || cost<=0 || life<=0 || !validDate(f.date)){ toast(t("evE_missing")); return false; }
+      const d = { name:String(f.name).trim().slice(0,80), kind:AS_K.includes(f.kind)?f.kind:"other", cost:Math.round(cost*1000)/1000, date:f.date, life:Math.min(100, life), salvage:Math.min(cost, Math.max(0, salvage)), payBy:["cash","bank","open"].includes(f.payBy)?f.payBy:"cash", updatedAt:Date.now(), createdAt:x?x.createdAt:Date.now() };
+      const ok = await save("assets", x ? x.id : null, d); if(ok){ toast(t("asSaved")); render(); } return ok;
+    } });
+}
+Object.assign(A, {
+  assets: () => { closeSheet(); S.v30 = "more"; S.view = "assets"; scrollTo(0,0); render(); },
+  asNew: () => asForm(null), asEdit: id => { if(canWrite("assets")) asForm(id); },
+  asDel: async id => { if(await remove("assets", id)){ closeSheet(); render(); } },
+});
+{ const _vh = viewHome; viewHome = function(){
+    if(S.view==="taxrep") return viewTaxRep();
+    if(S.view==="ccrep") return viewCostCentres();
+    if(S.view==="assets") return viewAssets();
+    return _vh.apply(this, arguments); }; }
+
+/* ---------- 7. invite your accountant ---------- */
+const AI = { role:"viewer", code:"" };
+function aiSheet(){
+  const chip = (k, l) => `<button type="button" class="pc-c ${AI.role===k?"on":""}" data-act="aiRole" data-id="${k}" aria-pressed="${AI.role===k}"><b>${esc(t(l))}</b></button>`;
+  openSheet({ title:t("aiT"), noSave:true, html:`<p class="sub">${t("aiSub")}</p>
+    <div class="pc-g"><span class="flabel">${t("aiRole")}</span><div class="pc-row">${chip("viewer","aiViewer")}${chip("accountant","aiAcc")}</div></div>
+    ${AI.code ? `<div class="ai-code"><span class="sub">${t("aiCode")} · ${t("aiValid")}</span><b class="num ltr">${esc(AI.code)}</b></div>
+      <div class="two"><button type="button" class="btn primary big" data-act="aiSend">${icon("send")}${t("ilSend")}</button><button type="button" class="btn big" data-act="aiCopy">${icon("file")}${t("aiCopyL")}</button></div>`
+      : `<button type="button" class="btn primary big" data-act="aiMake">${icon("users")}${t("aiMake")}</button>`}` });
+}
+const aiText = () => t("aiTxt",{co:(COMPANY&&COMPANY.name)||"", code:AI.code});
+Object.assign(A, {
+  inviteAcc: () => { AI.code = ""; closeSheet(); setTimeout(aiSheet, 80); },
+  aiRole: id => { AI.role = id==="accountant" ? "accountant" : "viewer"; AI.code = ""; aiSheet(); },
+  aiMake: async () => { const { data, error } = await sb.rpc("create_invite_role", {p_role:AI.role}); if(error || !data){ toast(errMsg(error)); return; } AI.code = data.code; aiSheet(); },
+  aiSend: () => openWaText("", aiText()),
+  aiCopy: () => v31Copy(aiText(), document.querySelector('[data-act="aiCopy"]')),
+});
+
+/* ---------- 8. special sales tax on invoice lines ---------- */
+const v31Special = () => !!(EV.info && EV.info.reg==="special");
+{ const _lr = lineRow; lineRow = function(l, i){ let h = _lr.apply(this, arguments);
+    if(v31Special() && INV && ["sale","saleReturn","quote","saleOrder"].includes(INV.type))
+      h = h.replace(/<\/div>\s*$/, `<label class="ln-exp"><span>${t("lnStax")}</span><input data-f="stax" inputmode="decimal" value="${esc(l.stax||"")}" placeholder="0"></label></div>`);
+    return h; }; }
+{ const _si = saveInvoice; saveInvoice = async function(v){
+    try{ const inc = (document.querySelector('#sheetBody [name="incTax"]:checked')||{}).value==="1";
+      if(inc && readLines().some(l=>num(l.stax)>0)){ toast(t("evE_special_with_inc_tax")); return false; } }catch(e){}
+    return _si.apply(this, arguments); }; }
+{ const _rl = readLines; readLines = function(){ const out = _rl.apply(this, arguments);
+    try{ const rows = document.querySelectorAll("#invLines .ln"); rows.forEach((r, i)=>{ const v = r.querySelector('[data-f="stax"]'); if(v && out[i]){ const n = num(toEn(v.value||"")); if(n>0) out[i].stax = Math.round(n*1000)/1000; } }); }catch(e){}
+    return out; }; }
+{ const _ic = invCalc; invCalc = function(inv){ const c = _ic.apply(this, arguments);
+    try{ if(!(inv && Array.isArray(inv.lines) && inv.lines.some(l=>num(l.stax)>0))) return c;
+      let st = 0, tax = 0; (c.rows||[]).forEach(r=>{ const s = Math.max(0, num(r.stax)); st += s; r.taxA = (num(r.netA) + s)*num(r.rt); tax += r.taxA; });
+      const total = r2(c.net + st + tax);
+      return {...c, stax:r2(st), tax:r2(tax + st), gtax:r2(tax), total};
+    }catch(e){ return c; } }; }
+
+/* ---------- «المزيد»: tiles for the new pages, and the bar highlight ---------- */
+Object.assign(L, {
+  mrTax:["تقرير الضريبة","Tax report"], mrTaxS:["للإقرار كل شهرين","For your sales-tax return"],
+  mrCc:["أرباح المشاريع","Profit by project"], mrCcS:["كل مشروع أو فرع لحاله","Each project or branch"],
+  mrAssets:["الأصول الثابتة","Fixed assets"], mrAssetsS:["سيارات ومعدات واستهلاكها","Vehicles, equipment, depreciation"],
+  mrInvAcc:["ادعُ محاسبك","Invite your accountant"], mrInvAccS:["يشوف أو يشتغل معك","View-only or full books"],
+});
+{ const _cur = v30Cur; v30Cur = function(){ if(["taxrep","ccrep","assets"].includes(S.view)) return "more"; return _cur.apply(this, arguments); }; }
+{ const _vm = viewMore; viewMore = function(){ let h = _vm.apply(this, arguments);
+    try{
+      const tile = (act, ic, k) => `<button type="button" class="mtile" data-act="${act}">${icon(ic)}<span><b>${esc(t(k))}</b><small>${esc(t(k+"S"))}</small></span></button>`;
+      const owner = ROLE==="owner" || !ROLE;
+      const add = [tile("taxRep","file","mrTax"), tile("costCentres","book","mrCc"), tile("assets","car","mrAssets")].join("");
+      let i = 0; h = h.replace(/<\/div><\/section>/g, m => { i++; if(i===1) return add + m; if(i===3 && owner && !window.DEMO_MODE) return tile("inviteAcc","users","mrInvAcc") + m; return m; });
+    }catch(e){}
+    return h; }; }

@@ -330,3 +330,17 @@ section{padding-block:clamp(72px,11vw,140px)}
 .why__i span{color:var(--ink-2);line-height:1.6}
 @media (max-width:860px){.talk__in{grid-template-columns:1fr}.why__grid{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.why__grid{grid-template-columns:1fr}}
+/* e-invoicing section */
+.einv{padding-block:clamp(56px,8vw,100px)}
+.inv{display:flex;flex-direction:column;gap:12px;padding:24px 22px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(11,20,51,.25);max-width:440px;justify-self:center;width:100%;box-sizing:border-box}
+.inv__top{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.inv__top b{font:500 19px var(--display);color:var(--ink)}
+.inv__top span,.inv__row span:last-child{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;color:var(--ink-2)}
+.inv__row{display:flex;justify-content:space-between;gap:12px;color:var(--ink-2)}
+.inv__sum{padding-top:10px;border-top:1px solid var(--line);font-weight:700;color:var(--ink)}
+.inv__sum span:last-child{color:var(--ink)}
+.inv__ok{display:flex;align-items:center;gap:14px;margin-top:6px;padding:14px;border-radius:var(--r);background:color-mix(in srgb,#1F9D55 12%,var(--card))}
+.inv__ok span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.inv__ok b{color:#16803F}
+.inv__ok small{color:var(--ink-2)}
+.inv__qr{width:64px;height:64px;flex-shrink:0;padding:4px;border-radius:8px;background:#fff;fill:#0B1433}

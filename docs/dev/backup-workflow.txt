@@ -1,0 +1,48 @@
+# دفتر: نسخة احتياطية مشفّرة كل ليلة (الساعة 3:17 بتوقيت عمّان)
+# بيشتغل بمستودع خاص (Private) لحاله. السر DB_URL و BACKUP_PASS بيتحطوا بـ Settings › Secrets and variables › Actions
+name: daftar-backup
+on:
+  schedule:
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daftar-backup
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Install pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump and encrypt
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+          BACKUP_PASS: ${{ secrets.BACKUP_PASS }}
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL" && test -n "$BACKUP_PASS"
+          PG=/usr/lib/postgresql/17/bin
+          d=$(date -u +%Y-%m-%d)
+          $PG/pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -f "daftar-$d-public.dump"
+          $PG/pg_dump "$DB_URL" -Fc --no-owner --no-privileges --data-only -t auth.users -t auth.identities -f "daftar-$d-auth.dump" || echo "auth users not dumped"
+          for f in daftar-$d-*.dump; do
+            test -s "$f" || continue
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "$f.gpg" "$f" 3<<<"$BACKUP_PASS"
+            rm -f "$f"
+          done
+          ls -la *.gpg
+          test -s "daftar-$d-public.dump.gpg"
+      - name: Keep 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftar-backup-${{ github.run_number }}
+          path: "*.gpg"
+          retention-days: 30
+          if-no-files-found: error

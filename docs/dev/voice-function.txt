@@ -11,7 +11,7 @@
 // SUPABASE_URL / SUPABASE_ANON_KEY are provided by Supabase. No imports, so it also runs under the tests.
 
 const env = (k: string) => (globalThis as any).Deno.env.get(k) || "";
-const ORIGINS = ["https://daftarapp.co", "https://www.daftarapp.co"];
+const ORIGINS = ["https://daftarapp.co", "https://www.daftarapp.co", "capacitor://daftarapp.co"];
 const cors = (req: Request) => {
   const o = req.headers.get("origin") || "";
   return { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };

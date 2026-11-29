@@ -500,7 +500,7 @@ function recMake(kind, id){
     fields:[{name:"day",label:t("recDay"),type:"number",value:day,min:1,maxv:28}],
     submit: async v=>{
       const d = Math.min(28, Math.max(1, parseInt(v.day)||day));
-      const snap = strip(x); ["no","files","createdAt","demo","void","srcId","inst"].forEach(k=>delete snap[k]);
+      const snap = strip(x); ["no","files","createdAt","demo","void","srcId","inst","einv","share","hist","recId"].forEach(k=>delete snap[k]);
       const ok = await save("recurring", newId(), {kind, srcId:id, day:d, start:addMonths(monthStartOf(x.date||today()),1).slice(0,7), data:snap, active:true, createdAt:Date.now()}, true);
       if(!ok){ toast(t("recNeedDb")); return false; }
       toast(t("recSaved",{d})); render(); return true; }});
@@ -519,7 +519,7 @@ async function recurRun(){
       for(; ym<=cur; ym = addMonths(ym+"-01",1).slice(0,7)){
         const date = `${ym}-${String(r.day).padStart(2,"0")}`; if(date>t0) break;
         const id = `rc-${r.id}-${ym}`; if(S[col].some(x=>x.id===id)) continue;
-        let data = {...r.data, date, createdAt:Date.now(), recId:r.id};
+        let data = {...r.data, date, createdAt:Date.now(), recId:r.id}; delete data.einv; delete data.share; delete data.hist;   // each copy is a new invoice: never the old one's official status or link
         if(col==="invoices"){ const span = r.data.dueDate && r.data.date ? Math.max(0, daysTo(r.data.dueDate)-daysTo(r.data.date)) : 0;
           data = {...data, no:nextNo("invoices", INV_PFX[r.data.type]||"S"), dueDate:addDays(date, span)}; data.total = invCalc(data).total; }
         if(col!=="invoices" && !unitById(data.unitId)) continue;

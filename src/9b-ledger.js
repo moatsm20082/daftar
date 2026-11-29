@@ -70,7 +70,8 @@ function journal(){
   // wages earned (by attendance) and paid
   const ssOn = typeof ssEmpRate==="function";
   const wageDay = (date, ref, s, w) => { const ee = ssOn && s && s.ss ? w*ssEmpRate() : 0, er = ssOn && s && s.ss ? w*ssErRate() : 0, tx = s && num(s.taxMonthly) ? num(s.taxMonthly)/workDaysMonth(date) : 0;
-    E(date, ref, `${t("a52")} · ${(s||{}).name||""}`, [["52",w],["24",-(w-ee-tx)],["25",-ee],["26",-tx],["56",er],["25",-er]]); };
+    const wR = r2(w), eeR = r2(ee), txR = r2(tx), erR = r2(er);   // round each part first so the entry always balances
+    E(date, ref, `${t("a52")} · ${(s||{}).name||""}`, [["52",wR],["24",-(wR-eeR-txR)],["25",-eeR],["26",-txR],["56",erR],["25",-erR]]); };
   S.attendance.filter(came).forEach(x=>wageDay(x.date, x, staffById(x.staffId), dayPay(x).total));
   S.leaves.filter(l=>l.type!=="unpaid").forEach(l=>{ const s = staffById(l.staffId); if(!s) return; for(let d=l.from; d<=l.to; d=addDays(d,1)){ if(!isOff(d) && !attOf(s.id,d)) wageDay(d, l, s, dayRate(s,d)); } });
   S.payments.forEach(x=>{ const a = num(x.amount); E(x.date, x, `${x.kind==="salary"?t("fromSalary"):t("advance")} · ${(staffById(x.staffId)||{}).name||""}`, [["24",a],[payAcc(x.payBy), -a]]); });

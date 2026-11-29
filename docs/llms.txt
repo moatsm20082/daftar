@@ -10,6 +10,7 @@ Currencies: JOD, SAR, AED, EGP, USD and 20+ others
 
 ## What it does
 - Tax invoices: sales, purchases, quotations, returns. Sales tax at 16% (Jordan) or any rate, prices with or without tax, automatic numbering, PDF print and WhatsApp sharing.
+- Official e-invoices (Jordan): linked with JoFotara, the national e-invoicing system of the Income and Sales Tax Department. Income invoices, general sales invoices and credit notes are sent in UBL 2.1 with one tap and come back signed with the official QR code, which is printed on the invoice. Linking keys are stored encrypted on the server.
 - Customers and suppliers: opening balances, credit limits, receipt and payment vouchers, account statements with a running balance, aging of receivables.
 - Cheques: incoming and outgoing post-dated cheques with bank and due date, plus status (pending, deposited, cleared, bounced) and reminders before the due date.
 - Inventory: items and services, several warehouses, transfers, stock counts, weighted average cost, low-stock alerts. Stock updates from invoices automatically.
