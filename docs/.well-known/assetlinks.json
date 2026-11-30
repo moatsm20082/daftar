@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "co.daftarapp.app",
+    "sha256_cert_fingerprints": [
+      "EC:3E:38:11:D6:CC:6F:D3:AB:AA:9A:DC:CF:6D:27:E9:8B:28:51:47:4E:C1:38:CA:B2:56:5B:E2:F9:44:26:3B"
+    ]
+  }
+}]
