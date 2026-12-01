@@ -1,10 +1,15 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "co.daftarapp.app",
-    "sha256_cert_fingerprints": [
-      "EC:3E:38:11:D6:CC:6F:D3:AB:AA:9A:DC:CF:6D:27:E9:8B:28:51:47:4E:C1:38:CA:B2:56:5B:E2:F9:44:26:3B"
-    ]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "co.daftarapp.app",
+      "sha256_cert_fingerprints": [
+        "EC:3E:38:11:D6:CC:6F:D3:AB:AA:9A:DC:CF:6D:27:E9:8B:28:51:47:4E:C1:38:CA:B2:56:5B:E2:F9:44:26:3B",
+        "0A:FA:2C:32:EF:B3:8D:96:69:D6:0E:8A:4D:0A:82:26:6A:FE:DC:F8:34:3C:3A:45:40:AF:88:81:2F:6F:E1:70"
+      ]
+    }
   }
-}]
+]
