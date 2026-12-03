@@ -195,7 +195,7 @@ async function afterLoginInner(){
     }
   }
   if(!mem){ S.screen = "nocompany"; render(); return; }
-  CID = mem.company_id; ROLE = mem.role;
+  CID = mem.company_id; ROLE = mem.role; v32LoadPerm();
   const { data:comp } = await sb.from("companies").select("id,name,phone,settings").eq("id",CID).maybeSingle();
   COMPANY = comp || {name:"", settings:{}};
   if(COMPANY.settings && (COMPANY.settings.lang==="ar"||COMPANY.settings.lang==="en") && !lsGet("langChosen",false)) LANG = COMPANY.settings.lang;

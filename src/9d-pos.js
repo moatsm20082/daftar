@@ -55,12 +55,12 @@ async function posPay(method, el){
 }
 /* ----- roles: what each person may change (the database enforces the same rules) ----- */
 const CASHIER_COLS = ["invoices","vouchers","parties","items","cheques","appointments"];
-const canWrite = col => !ROLE || ROLE==="owner" || ROLE==="member" || ROLE==="manager" || ROLE==="accountant" || (ROLE==="cashier" && CASHIER_COLS.includes(col));
-const canDelete = col => !ROLE || ["owner","member","manager","accountant"].includes(ROLE);
+const canWrite = (col, data) => v32Can(col, data, 2);   // v32: section permissions
+const canDelete = (col, data) => v32Can(col, data, 3);
 const ROLE_L = {owner:"roleOwner", member:"roleMemberL", manager:"roleManager", accountant:"roleAccountant", cashier:"roleCashier", viewer:"roleViewer"};
 const _save0 = save, _remove0 = remove;
-save = async function(col,id,data,quiet){ if(!canWrite(col)){ toast(t("noPerm")); return false; } return _save0(col,id,data,quiet); };
-remove = async function(col,id){ if(!canDelete(col)){ toast(t("noPerm")); return false; } return _remove0(col,id); };
+save = async function(col,id,data,quiet){ if(!canWrite(col, {...(data||{}), id})){ toast(t("noPerm")); return false; } return _save0(col,id,data,quiet); };
+remove = async function(col,id){ const x = (S[col]||[]).find(r=>r.id===id); if(!canDelete(col, {...(x||{}), id})){ toast(t("noPerm")); return false; } return _remove0(col,id); };
 async function setRole(uid, role){
   const { error } = window.DEMO_TEAM ? {error:null} : await sb.rpc("set_member_role", {p_user:uid, p_role:role});
   if(error){ toast(t("eGeneric")); return; } toast(t("roleSaved")); teamSheet();

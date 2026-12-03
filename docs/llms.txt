@@ -35,6 +35,14 @@ Currencies: JOD, SAR, AED, EGP, USD and 20+ others
 - Team: invite partners, managers, accountants, cashiers or viewers with role-based permissions, plus an activity log.
 - Sector templates: contracting and finishing, shops, restaurants, workshops, delivery and app drivers, offices and services.
 
+## Guides
+- [Invoicing linked with JoFotara (Jordan e-invoicing)](https://daftarapp.co/jofotara/) · [English](https://daftarapp.co/en/jofotara/)
+- [Free tax invoice app](https://daftarapp.co/tax-invoice/)
+- [Daftar for distributors and sales reps: routes, visits, van stock](https://daftarapp.co/for/distributors/)
+- [Daftar for accountants: access by section](https://daftarapp.co/for/accountants/)
+- [Accounting in dollars and other currencies](https://daftarapp.co/multi-currency/)
+- [Free accounting app for small businesses (English)](https://daftarapp.co/en/accounting-app/)
+
 ## Free tools (no sign-up)
 - [Accounting software overview](https://daftarapp.co/accounting/)
 - [Daily accounts](https://daftarapp.co/daily-accounts/)

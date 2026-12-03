@@ -249,9 +249,13 @@ async function runDigest(slot: "morning" | "evening") {
   const { data: subs } = await db.from("push_subs").select("*").not("company_id", "is", null).eq("admin", false).eq(slot, true);
   const all = (subs || []) as Sub[]; if (!all.length) return { companies: 0, sent: 0 };
   // only people who may see the money: owner, member, manager, accountant
-  const { data: mem } = await db.from("members").select("user_id,company_id,role").in("user_id", [...new Set(all.map((s) => s.user_id))]);
-  const roleOf = new Map((mem || []).map((x: { user_id: string; company_id: string; role: string }) => [x.user_id + "|" + x.company_id, x.role]));
-  const allowed = all.filter((s) => ["owner", "member", "manager", "accountant"].includes(String(roleOf.get(s.user_id + "|" + s.company_id))));
+  const { data: mem } = await db.from("members").select("user_id,company_id,role,perms,units").in("user_id", [...new Set(all.map((s) => s.user_id))]);
+  type M = { user_id: string; company_id: string; role: string; perms?: Record<string, number> | null; units?: string[] | null };
+  const memOf = new Map((mem || []).map((x: M) => [x.user_id + "|" + x.company_id, x]));
+  // v32: a custom role gets the company totals only with «reports» and no project limit
+  const mayDigest = (m?: M) => !!m && (["owner", "member", "manager", "accountant"].includes(m.role) ||
+    (m.role === "custom" && Number((m.perms || {}).reports || 0) >= 1 && !(m.units && m.units.length)));
+  const allowed = all.filter((s) => mayDigest(memOf.get(s.user_id + "|" + s.company_id)));
   const byCo = new Map<string, Sub[]>(); allowed.forEach((s) => { const k = s.company_id!; byCo.set(k, [...(byCo.get(k) || []), s]); });
   let sent = 0, failed = 0;
   for (const [cid, list] of byCo) {

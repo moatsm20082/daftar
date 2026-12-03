@@ -920,3 +920,65 @@ input:focus,select:focus,textarea:focus{background:var(--surface);border-color:v
 .as-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px}
 .as-tot b{font-size:1.3rem}
 .tbl tfoot th{border-top:2px solid var(--line)}
+/* ===== v32: الصلاحيات ===== */
+.pm-row{align-items:flex-start;flex-wrap:wrap;gap:10px}
+.pm-row .m{flex:1 1 200px;min-width:0}
+.pm-row .m .sub{overflow-wrap:anywhere}
+.pm-acts{display:flex;gap:8px;flex-wrap:wrap}
+.chips.pm-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.chips.pm-tpls label,.chips.pm-tpls span{width:100%}
+.chips.pm-tpls span{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border-radius:14px;padding:10px 12px;min-height:58px;text-align:start}
+.chips.pm-tpls small{font-weight:500;font-size:.78rem;opacity:.75;line-height:1.35}
+.pm-secs{margin:6px 0 14px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface-2)}
+.pm-secs summary{font-weight:700;cursor:pointer;padding:4px 0}
+.pm-grid{display:grid;gap:4px;margin-top:8px}
+.pm-grid .field{margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.pm-grid .field:first-child{border-top:0}
+.chips.pm-lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chips.pm-lv label,.chips.pm-lv span{width:100%}
+.chips.pm-lv span{justify-content:center;min-height:38px;padding:6px 4px;font-size:.85rem}
+/* ===== v32: العملات ===== */
+.fx-open{margin:-4px 0 12px;display:inline-flex;align-items:center;gap:6px}
+.fx-row,.fx-inv{border:1px dashed var(--line);border-radius:14px;padding:10px 12px;margin:0 0 14px;background:var(--surface-2)}
+.fx-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px}
+.fx-grid.two{grid-template-columns:1.2fr 1fr}
+.fx-grid .field{margin:0;min-width:0}
+.fx-grid input,.fx-grid select{width:100%;min-width:0}
+.fx-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:6px}
+.fx-li{align-items:center;gap:10px}
+.fx-li .m{flex:1;min-width:0}
+.fx-in{width:120px;max-width:40%;direction:ltr;text-align:center}
+@media (max-width:420px){.fx-grid{grid-template-columns:1fr 1fr}.fx-grid .field:first-child{grid-column:1/-1}}
+/* ===== v32: خطوط السير ===== */
+.rt-card{align-items:center;gap:10px}
+.rt-card .m{flex:1;min-width:0}
+.rt-k{grid-template-columns:repeat(4,1fr)}
+@media (max-width:520px){.rt-k{grid-template-columns:repeat(2,1fr)}}
+.rt-van{margin:12px 0}
+.rt-shops{display:grid;gap:10px;margin:12px 0 16px}
+.rt-shop{padding:12px 14px}
+.rt-shop.done{border-color:var(--good);background:var(--good-soft)}
+.rt-top{display:flex;gap:10px;align-items:flex-start}
+.rt-top .m{flex:1;min-width:0;display:grid;gap:2px}
+.rt-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:var(--brand-ink);font-weight:700;font-size:.85rem}
+.rt-shop.done .rt-n{background:var(--good);color:#fff}
+.rt-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rt-acts .btn{flex:1 1 auto}
+.rt-pick{display:grid;gap:6px;max-height:46vh;overflow:auto;padding:2px}
+.rt-pi{position:relative;display:block}
+.rt-pi input{position:absolute;opacity:0;width:1px;height:1px}
+.rt-pi span{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-weight:600}
+.rt-pi input:checked+span{border-color:var(--brand);background:var(--brand-soft, var(--surface-3))}
+.rt-ord{font-style:normal;width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:.8rem;background:var(--surface-3)}
+.rt-pi input:checked+span .rt-ord{background:var(--brand);color:var(--brand-ink)}
+.rt-vr{align-items:center;gap:10px}
+.rt-vr .m{flex:1;min-width:0}
+/* ===== v32: أسئلة الدعم ===== */
+.faq-all{margin:4px 0 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface-2)}
+.faq-all>summary{font-weight:700;cursor:pointer}
+.faq-list{display:grid;gap:6px;margin-top:8px;max-height:40vh;overflow:auto}
+.faq-a{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)}
+.faq-a>summary{cursor:pointer;font-weight:600;display:flex;gap:6px;align-items:center}
+.faq-a>summary .ic{width:16px;height:16px;color:var(--good)}
+.faq-a>div{margin-top:6px;line-height:1.7;font-size:.92rem}
+#faqLive{display:grid;gap:6px;margin-bottom:8px}

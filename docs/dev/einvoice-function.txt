@@ -23,8 +23,8 @@ let API = "https://backend.jofotara.gov.jo/core/invoices/";
 export function setApiForTests(u: string) { API = u; }
 
 // ---------- database (user's own rights for who they are; service role for the rest)
-async function userRpc(auth: string, fn: string) {
-  const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: env("SUPABASE_ANON_KEY"), Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+async function userRpc(auth: string, fn: string, args: Record<string, unknown> = {}) {
+  const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: env("SUPABASE_ANON_KEY"), Authorization: auth, "Content-Type": "application/json" }, body: JSON.stringify(args) });
   if (!r.ok) return null;
   return await r.json();
 }
@@ -192,9 +192,12 @@ const ammanToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0
 
 async function who(auth: string) {
   if (!auth.startsWith("Bearer ")) return null;
-  const [company, role] = await Promise.all([userRpc(auth, "my_company"), userRpc(auth, "my_role")]);
+  const [company, role, ctx] = await Promise.all([userRpc(auth, "my_company"), userRpc(auth, "my_role"), userRpc(auth, "my_perm_ctx")]);
   if (!company || typeof company !== "string") return null;
-  return { company, role: String(role || "") };
+  // v32: section permissions. Sending an invoice needs "sales" or "tax" at level 2 (add) or more.
+  const lv = (s: string) => (ctx && ctx.o) ? 3 : Number((ctx && ctx.p && ctx.p[s]) || 0);
+  const canSend = ctx ? (lv("sales") >= 2 || lv("tax") >= 2) : ["owner", "member", "manager", "accountant", "cashier"].includes(String(role || ""));
+  return { company, role: String(role || ""), canSend, ctx, auth };
 }
 
 async function save(req: Request, me: any, b: any) {
@@ -213,7 +216,7 @@ async function save(req: Request, me: any, b: any) {
 }
 
 async function send(req: Request, me: any, b: any, previewOnly: boolean) {
-  if (!["owner", "member", "manager", "accountant", "cashier"].includes(me.role)) return json(req, { err: "no_permission" }, 403);
+  if (!me.canSend) return json(req, { err: "no_permission" }, 403);
   if (previewOnly && me.role !== "owner") return json(req, { err: "owner_only" }, 403);
   const id = String(b.invoice_id || ""); if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) return json(req, { err: "bad_id" }, 400);
   const cfgs = await svc(`einv_cfg?company_id=eq.${q(me.company)}&select=*`);
@@ -221,6 +224,11 @@ async function send(req: Request, me: any, b: any, previewOnly: boolean) {
   const recs = await svc(`records?company_id=eq.${q(me.company)}&col=eq.invoices&id=eq.${q(id)}&select=data`);
   const inv = recs && recs[0] && recs[0].data; if (!inv) return json(req, { err: "not_found" }, 404);
   inv.id = id;
+  // v32: the person must be allowed to change this very invoice (section + project limit), not just "sales" in general
+  if (me.ctx) {
+    const ok = await userRpc(me.auth, "_sec_ok", { ctx: me.ctx, p_col: "invoices", p_id: id, p_data: inv, need: 2 });
+    if (ok !== true) return json(req, { err: "no_permission" }, 403);
+  }
   if (inv.einv && inv.einv.status === "ok") return json(req, { ok: true, already: true, einv: inv.einv });
   if (inv.void) return json(req, { err: "void" }, 400);
   let party = null;
@@ -284,7 +292,7 @@ export async function handle(req: Request) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { err: "method" }, 405);
   let b: any = {}; try { b = await req.json(); } catch { return json(req, { err: "bad_json" }, 400); }
-  if (b.mode === "health") return json(req, { ok: true, version: 3, ready: !!env("SUPABASE_SERVICE_ROLE_KEY") });
+  if (b.mode === "health") return json(req, { ok: true, version: 4, ready: !!env("SUPABASE_SERVICE_ROLE_KEY") });
   const me = await who(req.headers.get("authorization") || "");
   if (!me) return json(req, { err: "auth" }, 401);
   try {

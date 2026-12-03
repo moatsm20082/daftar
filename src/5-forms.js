@@ -207,7 +207,7 @@ async function attSave(sid, date, status, tin, tout, unitId){
 const quickItems = () => { const drv = activeUnits().some(u=>KP(u).driver), staff = S.staff.some(x=>x.active!==false);
   return [...(drv?[["trip","route",t("newTrip"),t("qTripSub")]]:[]), ...(staff?[["att","users",t("qAtt"),t("qAttSub")]]:[]),
     ["exp","minus",t("expense"),t("qExpSub")], ["inc","plus",t("incomeOne"),t("qIncSub")], ...(staff?[["adv","wallet",t("addAdvance").replace(/^\+\s*/,""),t("qAdvSub")]]:[]),
-    ["inv","file",t("newSale"),t("qInvSub")], ["rec","bank",t("vNewR"),t("qRecSub")], ...(S.items.some(i=>num(i.price)>0)?[["pos","bag",t("pos"),t("posSub")]]:[])]; };
+    ["inv","file",t("newSale"),t("qInvSub")], ["rec","bank",t("vNewR"),t("qRecSub")], ...(S.items.some(i=>num(i.price)>0)?[["pos","bag",t("pos"),t("posSub")]]:[])].concat(v32QuickExtra()).filter(([k])=>v32QuickOk(k)); };
 const quickTiles = () => quickItems().map(([k,ic,l,sub])=>`<button type="button" class="qtile q-${k}" data-act="q" data-id="${k}">${icon(ic)}<b>${esc(l)}</b><span>${esc(sub)}</span></button>`).join("");
 function quickSheet(){ openSheet({title:t("whatAdd"), noSave:true, html:`<div class="qgrid">${quickTiles()}</div>`}); }
 /* pick a folder / a person when the action needs one */

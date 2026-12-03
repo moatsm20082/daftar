@@ -29,14 +29,18 @@ Object.assign(L,{ nwLinkT:["الزبون بيفتح فاتورته برابط","
   nwPunchT:["الدوام من تلفون العامل","Check-in from the worker's phone"], nwPunch:["كل عامل إله رابط، بيكبس «وصلت» و«روّحت» والوقت والموقع بينسجّلوا.","Each worker gets a link to tap arrived and left; time and location are recorded."],
   nwTaxT:["تقرير الضريبة والأصول","Tax report and assets"], nwTax:["ضريبة المبيعات لكل فترة جاهزة للإقرار، وأرباح كل مشروع، والأصول الثابتة واستهلاكها. من «المزيد».","Sales tax for any period, profit by project, and fixed assets with depreciation. In More."],
   nwAccT:["ادعُ محاسبك","Invite your accountant"], nwAcc:["كود دعوة لمحاسبك: يشوف بس، أو يشتغل معك بالحسابات.","An invite code for your accountant: view-only or full books."] });
-const NW_VER = "31";
+Object.assign(L,{ nwPermT:["كل موظف على قسمه","Each person on their section"], nwPerm:["محاسب مشتريات، كاشير، أمين مستودع، مدير مشروع… كل واحد بيشوف وبيشتغل بس على قسمه. من «فريق الشركة».","Purchasing, cashier, storekeeper, project manager… each person only sees and works on their section. In Team."],
+  nwFxT:["بالدولار أو بأي عملة","Dollars or any currency"], nwFx:["فاتورة أو مصروف بعملة ثانية، والأسعار بتتحدّث لحالها كل يوم.","Invoices and expenses in another currency; rates update by themselves every day."],
+  nwRtT:["خطوط السير للموزعين","Routes for distributors"], nwRt:["زيارة المحلات بالترتيب: بيع، تحصيل، مرتجع، وتحميل السيارة وجردها. من «المزيد».","Visit shops in order: sell, collect, return, plus van load and count. In More."],
+  nwFaqT:["جواب فوري بالدعم","Instant answers in support"], nwFaq:["اكتب سؤالك وبيطلعلك الجواب لحاله، وإذا ما لقيته بيوصل للفريق.","Type your question and the answer appears; if not, it goes to the team."] });
+const NW_VER = "32";
 function nwSeen(){ try{ return localStorage.getItem("dnew")===NW_VER; }catch(e){ return true; } }
 function nwMark(){ try{ localStorage.setItem("dnew", NW_VER); }catch(e){} }
 function nwShow(){
   const live = Date.now() < Date.parse("2026-12-01T00:00:00+03:00");
   const it = (ic, k) => `<div class="nw-i"><span class="nw-ic">${icon(ic)}</span><div><b>${t(k+"T")}</b><span>${t(k)}</span></div></div>`;
   openSheet({ title:t("nwTitle"), noSave:true, html:`<div class="nw">
-    ${it("shield","nwEinv")}${it("link","nwLink")}${it("clock","nwPunch")}${it("file","nwTax")}${it("users","nwAcc")}${live?it("trophy","nwInv"):""}
+    ${it("users","nwPerm")}${it("repeat","nwFx")}${it("route","nwRt")}${it("chat","nwFaq")}
     <div class="nw-act"><button type="button" class="btn primary" data-act="nwTry">${icon("camera")}${t("nwTry")}</button><button type="button" class="btn" data-act="nwOk">${t("nwOk")}</button></div></div>` });
   nwMark();
 }
