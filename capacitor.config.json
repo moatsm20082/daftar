@@ -2,15 +2,14 @@
   "appId": "co.daftarapp.app",
   "appName": "Daftar",
   "webDir": "docs/app",
-  "backgroundColor": "#18212b",
-  "android": {
-    "allowMixedContent": false
-  },
+  "backgroundColor": "#0029A3",
   "ios": {
-    "contentInset": "always"
+    "contentInset": "never",
+    "scheme": "App",
+    "limitsNavigationsToAppBoundDomains": false
   },
   "server": {
-    "androidScheme": "https",
-    "hostname": "daftarapp.co"
+    "hostname": "daftarapp.co",
+    "iosScheme": "capacitor"
   }
 }

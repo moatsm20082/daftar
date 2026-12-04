@@ -2,18 +2,20 @@
   "name": "daftar",
   "version": "1.0.0",
   "private": true,
-  "description": "Daftar — work ledger for any business (Android & iOS apps via Capacitor)",
+  "description": "Daftar — work ledger for any business (iPhone app via Capacitor; Android ships as a TWA)",
   "scripts": {
     "sync": "npx cap sync",
-    "android": "npx cap open android",
     "ios": "npx cap open ios"
   },
   "dependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/ios": "^6.1.2"
+    "@capacitor/core": "8.4.3",
+    "@capacitor/ios": "8.4.3",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/haptics": "8.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.1.2"
+    "@capacitor/cli": "8.4.3"
   }
 }

@@ -1,0 +1,71 @@
+# Builds Daftar's iPhone app on a GitHub Mac and sends it to App Store Connect (TestFlight).
+# Run it by hand: GitHub → Actions → "iPhone app" → Run workflow.
+# Needs four repository secrets (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID   the 10-character Team ID from developer.apple.com → Membership
+#   ASC_KEY_ID      the App Store Connect API key's Key ID
+#   ASC_ISSUER_ID   the Issuer ID shown above the keys list
+#   ASC_KEY_P8      the whole text of the downloaded AuthKey_XXXX.p8 file
+name: iPhone app
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version people see in the App Store (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KID: ${{ secrets.ASC_KEY_ID }}
+      ISS: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pick the newest Xcode (Apple wants the latest iOS SDK)
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $X"; sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Check the secrets are there
+        run: |
+          for v in TEAM KID ISS; do [ -n "${!v}" ] || { echo "Missing secret for $v"; exit 1; }; done
+      - run: npm install --no-audit --no-fund
+      - name: Make the iOS project
+        run: |
+          rm -rf ios
+          npx cap add ios
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
+          bash ios-native/patch.sh
+          npx cap sync ios
+      - name: Signing key
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/AuthKey_$KID.p8"
+          sed "s/TEAM_ID_HERE/$TEAM/" ios-native/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+      - name: Build
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Daftar.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER=co.daftarapp.app \
+            TARGETED_DEVICE_FAMILY=1 MARKETING_VERSION="${{ inputs.version }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive | tail -n 60
+          test -d "$RUNNER_TEMP/Daftar.xcarchive"
+      - name: Send to App Store Connect
+        run: |
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Daftar.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/out" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
