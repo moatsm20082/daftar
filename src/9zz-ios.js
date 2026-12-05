@@ -37,6 +37,14 @@ if(IOS_APP){
       try{ const B = NP("Browser"); if(B) B.close().catch(()=>{}); }catch(e){}
       return _stop.apply(this, arguments);
     }; }
+  /* the sign-in sheet just closed (by itself after "تمام، دخلت", or by the person): look for the sign-in
+     right away, a few times over the next seconds, instead of waiting for the app to be reopened */
+  const oauthBurst = () => { if(!lsGet("oauthNonce","")) return;
+    [0, 400, 1200, 2500, 5000, 8000].forEach(ms => setTimeout(() => { if(lsGet("oauthNonce","")) googleTake(); }, ms)); };
+  try{ const B = NP("Browser");
+    if(B && B.addListener){ B.addListener("browserFinished", oauthBurst); B.addListener("browserPageLoaded", oauthBurst); } }catch(e){}
+  window.addEventListener("focus", oauthBurst);
+  window.addEventListener("pageshow", oauthBurst);
 
   /* Print / PDF → the iPhone print sheet */
   window.print = function(){

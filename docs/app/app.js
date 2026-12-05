@@ -1927,7 +1927,11 @@ if("serviceWorker" in navigator && location.protocol==="https:" && !window.Capac
     if(/access_token|type=signup|type=recovery|error_description/.test(location.hash)){ S.gateDone = true; history.replaceState(null,"",location.pathname); }
     S.screen = "gate"; render(); gateApkCheck(); return;
   }
-  sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:"implicit"}});
+  // Inside the iPhone app the browser's shared lock can stay stuck after the sign-in sheet closes, which froze
+  // sign-in until the app was sent to the background. One page = one app there, so a simple in-page queue does the job.
+  const nativeIOS = !!(window.Capacitor && typeof window.Capacitor.getPlatform === "function" && window.Capacitor.getPlatform() === "ios");
+  const pageLock = (() => { let tail = Promise.resolve(); return (name, timeout, fn) => { const run = tail.then(() => fn(), () => fn()); tail = run.catch(() => {}); return run; }; })();
+  sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {auth:Object.assign({persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:"implicit"}, nativeIOS ? {lock:pageLock} : {})});
   RECOVERING = /type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange((event)=>{
     if(event==="PASSWORD_RECOVERY"){ RECOVERING = true; S.screen = "reset"; S.authMsg = ""; render(); return; }
@@ -4893,18 +4897,22 @@ authView = function(){   // add the Google button on top of the sign-in and sign
   }
   return h;
 };
+let gTaking = false;
 async function googleTake(){
   const n = lsGet("oauthNonce",""), at = Number(lsGet("oauthAt",0)) || 0;
   if(!n || Date.now()-at > 5*60e3){ googleStop(); return; }
+  if(gTaking) return; gTaking = true;   // one check at a time: the timer, coming back to the app and the closed sign-in sheet can all ask together
   try{
     const { data } = await sb.rpc("oauth_handoff_take", {p_nonce:n});
     if(data){
       googleStop(true);
-      const { error } = await sb.auth.refreshSession({refresh_token:data});
-      if(error){ S.authMsg = t("gFail"); S.authMsgType = "err"; render(); }
+      // never leave people on a spinner: if signing in hangs, say so and let them try again
+      const res = await Promise.race([ sb.auth.refreshSession({refresh_token:data}), new Promise(ok => setTimeout(() => ok({error:new Error("timeout")}), 20000)) ]);
+      if(res && res.error && !(S.screen && !["login","signup"].includes(S.screen))){ S.authMsg = t("gFail"); S.authMsgType = "err"; render(); }
       // signed in: onAuthStateChange → afterLogin
     }
   }catch(e){}
+  finally{ gTaking = false; }
 }
 function googleStop(){ if(gPoll){ clearInterval(gPoll); gPoll = null; } S.gWaiting = false; lsSet("oauthNonce",""); if(["login","signup"].includes(S.screen)) render(); }
 function googleWatch(){ if(gPoll) return; S.gWaiting = true; gPoll = setInterval(googleTake, 1500); googleTake(); }
@@ -7998,6 +8006,14 @@ if(IOS_APP){
       try{ const B = NP("Browser"); if(B) B.close().catch(()=>{}); }catch(e){}
       return _stop.apply(this, arguments);
     }; }
+  /* the sign-in sheet just closed (by itself after "تمام، دخلت", or by the person): look for the sign-in
+     right away, a few times over the next seconds, instead of waiting for the app to be reopened */
+  const oauthBurst = () => { if(!lsGet("oauthNonce","")) return;
+    [0, 400, 1200, 2500, 5000, 8000].forEach(ms => setTimeout(() => { if(lsGet("oauthNonce","")) googleTake(); }, ms)); };
+  try{ const B = NP("Browser");
+    if(B && B.addListener){ B.addListener("browserFinished", oauthBurst); B.addListener("browserPageLoaded", oauthBurst); } }catch(e){}
+  window.addEventListener("focus", oauthBurst);
+  window.addEventListener("pageshow", oauthBurst);
 
   /* Print / PDF → the iPhone print sheet */
   window.print = function(){
