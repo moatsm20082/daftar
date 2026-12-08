@@ -352,3 +352,16 @@ a.mi{text-decoration:none;color:var(--ink)}
 .lbl{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
 .aform .seg label{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;font-weight:600;cursor:pointer}
 .aform .seg input{width:auto;min-height:0;padding:0;margin:0}
+
+/* v36: files in support replies + Face ID */
+.sm-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sm-bar .btn.sm{gap:6px}
+.sm-bar.rec{background:rgba(217,45,32,.12);border-radius:12px;padding:8px 10px}
+.sm-dot{width:10px;height:10px;border-radius:50%;background:#d92d20;animation:smbl 1s infinite}
+@keyframes smbl{50%{opacity:.25}}
+.bubble.has-att{display:flex;flex-direction:column;gap:6px}
+.sm-media{min-width:200px;max-width:100%;border-radius:12px;overflow:hidden;display:flex;align-items:center;gap:6px;min-height:40px}
+.sm-media .ic{width:18px;height:18px}
+.sm-media img,.sm-media video{display:block;max-width:100%;max-height:320px;border-radius:12px;background:#000}
+.sm-media audio{width:240px;max-width:100%;height:40px}
+.pk-or{text-align:center}

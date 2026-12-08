@@ -676,3 +676,209 @@ Object.assign(L, {
   act_push_schedule:["جدول إشعار","Scheduled a notification"], act_push_schedule_del:["حذف إشعار مجدول","Deleted a schedule"],
   act_trash_view:["فتح محذوفات شركة","Viewed a company's deleted items"], act_trash_restore:["استرجع محذوفات","Restored deleted items"],
 });
+
+/* =====================================================================
+   v36: photos, videos and voice notes in support replies + open the console with Face ID
+   ===================================================================== */
+Object.assign(L, {
+  smPhoto:["صورة","Photo"], smVideo:["فيديو","Video"], smVoice:["فويس","Voice"], smRec:["عم يسجّل…","Recording…"], smSend:["ابعت","Send"], smCancel:["إلغاء","Cancel"],
+  smUp:["عم يرفع الملف…","Uploading…"], smSent:["انبعت ✓","Sent ✓"], smGone:["الملف انحذف أو مش متوفر","File removed or unavailable"],
+  smBig:["الفيديو لازم يكون أقل من 25 ميجا","The video must be under 25 MB"], smLong:["الفيديو لازم يكون دقيقة أو أقل","The video must be 1 minute or less"],
+  smBadImg:["ما قدرنا نقرأ الصورة","Couldn't read that photo"], smBadType:["هالملف مش صورة ولا فيديو","That file isn't a photo or a video"],
+  smMic:["اسمح للمايك عشان تبعت فويس","Allow the microphone to send a voice note"], smNoRec:["هالجهاز ما بيدعم تسجيل الصوت هون","This device can't record audio here"], smFail:["ما انبعت الملف","The file didn't send"],
+  pkLogin:["ادخل بـ Face ID","Sign in with Face ID"], pkOr:["أو بالإيميل وكلمة السر","or with email and password"], pkFail:["ما زبط Face ID. ادخل بالإيميل والكود.","Face ID didn't work. Use email and the code."],
+  pkTitle:["افتح بـ Face ID","Open with Face ID"], pkSub:["أكّد إنه إنت بـ Face ID أو البصمة.","Confirm it's you with Face ID or fingerprint."], pkUseCode:["استعمل الكود بدلها","Use the code instead"],
+  pkAddT:["افتح اللوحة بـ Face ID","Open the console with Face ID"], pkAddS:["بدل الإيميل وكلمة السر والكود كل مرة: Face ID أو البصمة على هالجهاز. الكود بيضل شغّال كبديل.","Instead of email, password and code every time: Face ID or fingerprint on this device. The code keeps working as a backup."],
+  pkAdd:["فعّل Face ID على هالجهاز","Turn on Face ID on this device"], pkAdded:["تفعّل Face ID ✓","Face ID is on ✓"], pkAddFail:["ما تفعّل Face ID","Face ID wasn't turned on"],
+  pkDevices:["أجهزة Face ID","Face ID devices"], pkNone:["ولا جهاز","No devices"], pkRemove:["شيل","Remove"], pkRemoveQ:["متأكد؟ اكبس كمان مرة","Sure? Tap again"], pkLater:["بعدين","Later"],
+  act_passkey_login:["دخل بـ Face ID","Signed in with Face ID"], act_passkey_add:["فعّل Face ID","Added Face ID"], act_passkey_remove:["شال جهاز Face ID","Removed a Face ID device"], act_passkey_fail:["محاولة Face ID فاشلة","Failed Face ID attempt"], act_reply_file:["رد بملف","Replied with a file"],
+});
+if(!ICON.image) ICON.image = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>';
+if(!ICON.video) ICON.video = '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>';
+if(!ICON.mic) ICON.mic = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+if(!ICON.face) ICON.face = '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 10v3.5h-1M9.5 16a4 4 0 0 0 5 0"/>';
+
+/* ---------- files in replies ---------- */
+const SM_BUCKET = "support", SM_VIDEO_MAX = 25*1024*1024, SM_VIDEO_SEC = 60, SM_VOICE_SEC = 120;
+const SM_AUTO = ["📷 صورة","🎥 فيديو","🎤 رسالة صوتية"];
+const SM = { rec:null, busy:false, urls:{} };
+const smClock = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+const smName = ext => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g,"") : String(Date.now())+Math.random().toString(36).slice(2,12)) + "." + ext;
+async function smSigned(path){
+  const c = SM.urls[path]; if(c && c.until > Date.now()) return c.url;
+  const { data, error } = await sb.storage.from(SM_BUCKET).createSignedUrl(path, 3600);
+  if(error || !data) return null; SM.urls[path] = { url:data.signedUrl, until:Date.now()+50*60e3 }; return data.signedUrl;
+}
+function smMedia(att){
+  if(!att || typeof att.path!=="string") return "";
+  const k = ["image","video","audio"].includes(att.kind) ? att.kind : "image";
+  return `<div class="sm-media sm-${k}" data-sm-path="${esc(att.path)}" data-sm-kind="${k}">${k==="audio"?`${icon("mic")}<span class="sub num">${att.dur?smClock(att.dur):""}</span>`:`<span class="sub">${t("loading")}</span>`}</div>`;
+}
+async function smHydrate(){
+  for(const el of document.querySelectorAll("[data-sm-path]:not([data-sm-done])")){
+    el.dataset.smDone = "1"; const url = await smSigned(el.dataset.smPath);
+    if(!url){ el.innerHTML = `<span class="sub">${t("smGone")}</span>`; continue; }
+    const k = el.dataset.smKind;
+    if(k==="image"){ el.innerHTML = `<a href="#" class="sm-img" target="_blank" rel="noopener noreferrer"><img alt=""></a>`; el.querySelector("img").src = url; el.querySelector("a").href = url; }
+    else if(k==="video"){ el.innerHTML = `<video controls playsinline preload="metadata"></video>`; el.querySelector("video").src = url; }
+    else { el.innerHTML = `<audio controls preload="metadata"></audio>`; el.querySelector("audio").src = url; }
+  }
+}
+function smBar(){
+  if(SM.rec) return `<div class="sm-bar rec"><span class="sm-dot"></span><b class="num" id="smClock">${smClock(SM.rec.sec||0)}</b><span class="sub">${t("smRec")}</span>
+    <button type="button" class="btn sm" data-act="smRecCancel">${t("smCancel")}</button><button type="button" class="btn sm primary" data-act="smRecSend">${icon("send")}${t("smSend")}</button></div>`;
+  if(SM.busy) return `<div class="sm-bar"><span class="sub">${t("smUp")}</span></div>`;
+  return `<div class="sm-bar"><label class="btn sm ghost">${icon("image")}${t("smPhoto")}<input type="file" id="smImg" accept="image/*" hidden></label>
+    <label class="btn sm ghost">${icon("video")}${t("smVideo")}<input type="file" id="smVid" accept="video/*" hidden></label>
+    <button type="button" class="btn sm ghost" data-act="smRec">${icon("mic")}${t("smVoice")}</button></div>`;
+}
+const _ticketsView = ticketsView;
+ticketsView = function(){
+  const list = CS.tickets, tk = list && CS.ticketId && list.find(x=>x.id===CS.ticketId);
+  if(!tk) return _ticketsView();
+  const head = _ticketsView().split('<div class="panel">')[0];   // the filter row
+  const who = m => m.role==="support"?t("team"):m.role==="ai"?t("assistant"):esc(tk.name||tk.company||t("you"));
+  return head + `<div class="panel"><button class="linkbtn self-start" data-act="tback">${icon(LANG==="en"?"chevE":"chevS")}${t("back")}</button>
+    <div class="whead"><div class="col"><b>${esc(tk.company||t("aPublic"))}</b><span class="sub">${esc(tk.name||"")} ${tk.contact?`· <span class="ltr sel">${esc(tk.contact)}</span>`:""}</span></div><span class="pill ${tk.status==="answered"?"good":tk.status==="closed"?"":"warn"}">${t("tStatus_"+tk.status)}</span></div>
+    <div class="msgs flat">${(tk.messages||[]).map(m=>{ const att = m.att && typeof m.att==="object" ? m.att : null, auto = att && SM_AUTO.includes(String(m.text||"").trim());
+      return `<div class="bubble ${m.role==="support"?"me":m.role==="ai"?"ai":"team"}${att?" has-att":""}"><span class="who-l">${who(m)}</span>${att?smMedia(att):""}${auto?"":esc(m.text||"").replace(/\n/g,"<br>")}</div>`; }).join("")}</div>
+    ${smBar()}
+    <form id="replyForm" class="aform"><textarea id="replyText" rows="3" maxlength="4000" placeholder="${esc(t("replyPh"))}"></textarea>
+    <div class="two"><button class="btn primary" type="submit" data-close="0">${t("aReply")}</button><button class="btn" type="submit" data-close="1">${t("aReplyClose")}</button></div></form></div>`;
+};
+const _render = render;
+render = function(){
+  if(CS.screen==="pk"){ app.innerHTML = shellAuth(t("pkTitle"), t("pkSub"), `<div class="aform"><button class="btn primary big" data-act="pkGo">${icon("face")}${t("pkLogin")}</button>
+      <button class="linkbtn" data-act="pkUseCode">${t("pkUseCode")}</button></div>`); return; }
+  // keep a playing voice note / video going when the list refreshes in the background
+  if(CS.screen==="app" && CS.tab==="tickets" && SM.quiet && [...document.querySelectorAll(".msgs audio, .msgs video")].some(m=>!m.paused && !m.ended)) return;
+  _render();
+  if(CS.screen==="login" && pkCan()){
+    const f = document.getElementById("loginForm");
+    if(f && !document.getElementById("pkBtn")) f.insertAdjacentHTML("beforebegin", `<div class="aform"><button class="btn primary big" id="pkBtn" data-act="pkGo">${icon("face")}${t("pkLogin")}</button><span class="hint pk-or">${t("pkOr")}</span></div>`);
+  }
+  if(CS.screen==="app"){
+    if(CS.tab==="tickets") smHydrate();
+    if(CS.pkOffer && pkCan() && !document.getElementById("pkOffer")){
+      const a = document.querySelector(".admin .seg"); if(a) a.insertAdjacentHTML("beforebegin", `<div class="panel" id="pkOffer"><div class="who">${icon("face","big")}<div class="col"><b>${t("pkAddT")}</b><span class="sub">${t("pkAddS")}</span></div></div>
+        <div class="two"><button class="btn primary" data-act="pkAdd">${icon("face")}${t("pkAdd")}</button><button class="btn ghost" data-act="pkLater">${t("pkLater")}</button></div></div>`);
+    }
+  }
+};
+{ const _load = loadTickets; loadTickets = async function(){ SM.quiet = true; try{ await _load.apply(this, arguments); } finally{ SM.quiet = false; } smCleanup(); }; }
+
+async function smSend(f){
+  const tid = CS.ticketId; if(!f || !tid) return;
+  SM.busy = true; render();
+  try{
+    const path = `${tid}/${smName(f.ext)}`;
+    const up = await sb.storage.from(SM_BUCKET).upload(path, f.blob, { contentType:f.type, upsert:false, cacheControl:"3600" });
+    if(up.error) throw up.error;
+    const { data, error } = await sb.rpc("admin_attach", { p_id:tid, p_path:path, p_kind:f.kind, p_text:null, p_dur:f.dur||null });
+    if(error) throw error; if(data===false) throw new Error("not sent");
+    toast(t("smSent")); try{ sb.functions.invoke("push", {body:{mode:"ping"}}).catch(()=>{}); }catch(_){}
+  }catch(e){ toast(t("smFail")); }
+  finally{ SM.busy = false; await loadTickets(); }
+}
+async function smShrink(file){
+  let bmp; try{ bmp = await createImageBitmap(file); }catch(e){ try{ bmp = await new Promise((res,rej)=>{ const i = new Image(), u = URL.createObjectURL(file); i.onload = ()=>{ URL.revokeObjectURL(u); res(i); }; i.onerror = ()=>{ URL.revokeObjectURL(u); rej(); }; i.src = u; }); }catch(_){ return null; } }
+  const k = Math.min(1, 1800/Math.max(bmp.width, bmp.height)), c = document.createElement("canvas"); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  for(const q of [0.82, 0.7, 0.55]){ const b = await new Promise(r=>c.toBlob(r, "image/jpeg", q)); if(b && b.size <= 4*1024*1024) return b; } return null;
+}
+const smDuration = file => new Promise(res=>{ const v = document.createElement("video"), u = URL.createObjectURL(file); let done = false;
+  const end = d => { if(done) return; done = true; URL.revokeObjectURL(u); res(d); }; v.preload = "metadata"; v.muted = true;
+  v.onloadedmetadata = ()=>end(isFinite(v.duration)?v.duration:null); v.onerror = ()=>end(null); setTimeout(()=>end(null), 6000); v.src = u; });
+document.addEventListener("change", async e=>{
+  const id = e.target && e.target.id; if(id!=="smImg" && id!=="smVid") return;
+  const file = e.target.files && e.target.files[0]; e.target.value = ""; if(!file) return;
+  if(id==="smImg"){ const blob = await smShrink(file); if(!blob){ toast(t("smBadImg")); return; } return smSend({ blob, type:"image/jpeg", ext:"jpg", kind:"image" }); }
+  const type = String(file.type||""); if(!/^video\/(mp4|quicktime|webm)$/.test(type)){ toast(t("smBadType")); return; }
+  if(file.size > SM_VIDEO_MAX){ toast(t("smBig")); return; }
+  const d = await smDuration(file); if(d && d > SM_VIDEO_SEC + 1){ toast(t("smLong")); return; }
+  smSend({ blob:file, type, ext:/quicktime/.test(type)?"mov":/webm/.test(type)?"webm":"mp4", kind:"video", dur:d?Math.round(d):null });
+});
+Object.assign(ACT, {
+  smRec: async () => {
+    if(SM.rec || SM.busy) return;
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)){ toast(t("smNoRec")); return; }
+    let stream; try{ stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }); }catch(e){ toast(t("smMic")); return; }
+    let mime = ""; for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"]) try{ if(MediaRecorder.isTypeSupported(m)){ mime = m; break; } }catch(_){}
+    let mr; try{ mr = mime ? new MediaRecorder(stream, { mimeType:mime, audioBitsPerSecond:32000 }) : new MediaRecorder(stream); }catch(e){ stream.getTracks().forEach(x=>x.stop()); toast(t("smNoRec")); return; }
+    const r = SM.rec = { mr, stream, chunks:[], sec:0, start:Date.now(), send:false };
+    mr.ondataavailable = ev => { if(ev.data && ev.data.size) r.chunks.push(ev.data); };
+    mr.onstop = () => { clearInterval(r.iv); r.stream.getTracks().forEach(x=>x.stop()); SM.rec = null; render();
+      if(!r.send || !r.chunks.length) return;
+      const type = String(mr.mimeType || mime || "audio/webm").split(";")[0];
+      smSend({ blob:new Blob(r.chunks, {type}), type, ext:/mp4|m4a|aac/.test(type)?"m4a":/ogg/.test(type)?"ogg":"webm", kind:"audio", dur:Math.max(1, Math.round((Date.now()-r.start)/1000)) }); };
+    r.iv = setInterval(()=>{ r.sec = Math.round((Date.now()-r.start)/1000); const c = document.getElementById("smClock"); if(c) c.textContent = smClock(r.sec); if(r.sec >= SM_VOICE_SEC){ r.send = true; try{ mr.stop(); }catch(_){} } }, 250);
+    mr.start(1000); render();
+  },
+  smRecSend: () => { if(SM.rec){ SM.rec.send = true; try{ SM.rec.mr.stop(); }catch(_){} } },
+  smRecCancel: () => { if(SM.rec){ SM.rec.send = false; try{ SM.rec.mr.stop(); }catch(_){} } },
+});
+// once a day: delete files from conversations closed more than 90 days ago (and uploads that were never sent)
+async function smCleanup(){
+  try{ const d = new Date().toISOString().slice(0,10); if(localStorage.getItem("smClean")===d) return; localStorage.setItem("smClean", d); }catch(e){ return; }
+  try{ const { data } = await sb.rpc("admin_support_cleanup_list"); const all = Array.isArray(data) ? data : [];
+    for(let i=0;i<all.length;i+=100) await sb.storage.from(SM_BUCKET).remove(all.slice(i,i+100)); }catch(e){}
+}
+
+/* ---------- Face ID (passkeys) ---------- */
+const pkCan = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const pkB = { dec:s => { const p = s.replace(/-/g,"+").replace(/_/g,"/") + "=".repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(p), c=>c.charCodeAt(0)).buffer; },
+  enc:buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"") };
+const pkCall = async body => { const { data, error } = await sb.functions.invoke("admin-passkey", { body }); if(error || !data || data.error) throw new Error((data && data.error) || "failed"); return data; };
+async function pkLogin(){
+  if(CS.pkBusy) return; CS.pkBusy = true;
+  try{
+    const o = await pkCall({ mode:"auth-options" }), op = o.options;
+    const cred = await navigator.credentials.get({ publicKey:{ challenge:pkB.dec(op.challenge), rpId:op.rpId, timeout:op.timeout, userVerification:op.userVerification || "required", allowCredentials:[] } });
+    if(!cred) throw new Error("cancelled");
+    const r = cred.response, response = { id:cred.id, rawId:pkB.enc(cred.rawId), type:cred.type, clientExtensionResults:(cred.getClientExtensionResults && cred.getClientExtensionResults()) || {},
+      response:{ clientDataJSON:pkB.enc(r.clientDataJSON), authenticatorData:pkB.enc(r.authenticatorData), signature:pkB.enc(r.signature), userHandle:r.userHandle ? pkB.enc(r.userHandle) : undefined } };
+    const v = await pkCall({ mode:"auth-verify", cid:o.cid, response });
+    const { error } = await sb.auth.verifyOtp({ token_hash:v.token_hash, type:"magiclink" }); if(error) throw error;
+    const g = await sb.rpc("admin_claim_unlock", { p_grant:v.grant }); if(g.error || g.data!==true) throw new Error("unlock");
+    CS.msg = ""; await afterPassword();
+  }catch(e){ if(!/cancel|abort|NotAllowed/i.test(String(e && (e.name+" "+e.message)))){ CS.msg = t("pkFail"); CS.msgType = "err"; } if(CS.screen!=="app") render(); }
+  finally{ CS.pkBusy = false; }
+}
+async function pkAdd(){
+  try{
+    const o = await pkCall({ mode:"reg-options" }), op = o.options;
+    const cred = await navigator.credentials.create({ publicKey:{ challenge:pkB.dec(op.challenge), rp:op.rp, user:{ id:pkB.dec(op.user.id), name:op.user.name, displayName:op.user.displayName },
+      pubKeyCredParams:op.pubKeyCredParams, timeout:op.timeout, attestation:"none", authenticatorSelection:op.authenticatorSelection,
+      excludeCredentials:(op.excludeCredentials||[]).map(c=>({ type:"public-key", id:pkB.dec(c.id), transports:c.transports })) } });
+    if(!cred) throw new Error("cancelled");
+    const r = cred.response, response = { id:cred.id, rawId:pkB.enc(cred.rawId), type:cred.type, clientExtensionResults:(cred.getClientExtensionResults && cred.getClientExtensionResults()) || {},
+      response:{ clientDataJSON:pkB.enc(r.clientDataJSON), attestationObject:pkB.enc(r.attestationObject), transports:(r.getTransports && r.getTransports()) || [] } };
+    await pkCall({ mode:"reg-verify", cid:o.cid, response });
+    CS.pkOffer = false; toast(t("pkAdded")); if(CS.tab==="audit") loadAudit(); else render();
+  }catch(e){ if(!/cancel|abort|NotAllowed/i.test(String(e && (e.name+" "+e.message)))) toast(t("pkAddFail")); }
+}
+Object.assign(ACT, {
+  pkGo: () => pkLogin(),
+  pkUseCode: async () => { CS.pkSkip = true; await afterPassword(); },
+  pkAdd: () => pkAdd(),
+  pkLater: () => { CS.pkOffer = false; try{ localStorage.setItem("pkLater", String(Date.now())); }catch(e){} render(); },
+  pkRemove: async (id, el) => { if(!armed(el, t("pkRemoveQ"))) return; const { error } = await sb.rpc("admin_passkey_remove", { p_id:id }); toast(error ? t("aFail") : "✓"); loadAudit(); },
+});
+// signed in with the password: if this admin has Face ID, offer it before the code
+{ const _after = afterPassword; afterPassword = async function(){
+    const { data:who } = await sb.rpc("admin_whoami");
+    if(who && who.listed && !who.mfa && who.passkeys > 0 && pkCan() && !CS.pkSkip){ CS.screen = "pk"; render(); return; }
+    CS.pkSkip = false;
+    if(who && who.mfa){ let later = 0; try{ later = Number(localStorage.getItem("pkLater"))||0; }catch(e){}
+      CS.pkOffer = !(who.passkeys > 0) && pkCan() && Date.now() - later > 7*86400e3; }
+    return _after.apply(this, arguments);
+  }; }
+// the security tab lists this admin's Face ID devices
+{ const _loadAudit = loadAudit; loadAudit = async function(){ try{ const r = await sb.rpc("admin_passkeys_list"); CS.pks = r.error ? null : (r.data || []); }catch(e){ CS.pks = null; } return _loadAudit.apply(this, arguments); }; }
+{ const _auditView = auditView; auditView = function(){
+    const pks = CS.pks, en = LANG==="en";
+    const pk = `<div class="panel"><span class="label">${icon("face")} ${t("pkDevices")}</span>${pks && pks.length ? `<div class="list">${pks.map(p=>`<div class="row"><div class="m"><b>${esc(p.device||"—")}</b><span class="sub">${ago(p.created_at)}${p.last_used_at?` · ${en?"last used":"آخر استعمال"} ${ago(p.last_used_at)}`:""}</span></div><button class="btn sm ghost" data-act="pkRemove" data-id="${esc(p.id)}">${t("pkRemove")}</button></div>`).join("")}</div>` : `<span class="sub">${t("pkNone")}</span>`}
+      ${pkCan() ? `<button class="btn" data-act="pkAdd">${icon("face")}${t("pkAdd")}</button>` : ""}</div>`;
+    return pk + _auditView();
+  }; }
+if(["login","pk"].includes(CS.screen)) render();
