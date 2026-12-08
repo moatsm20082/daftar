@@ -4908,8 +4908,9 @@ async function googleTake(){
       googleStop(true);
       // never leave people on a spinner: if signing in hangs, say so and let them try again
       const res = await Promise.race([ sb.auth.refreshSession({refresh_token:data}), new Promise(ok => setTimeout(() => ok({error:new Error("timeout")}), 20000)) ]);
-      if(res && res.error && !(S.screen && !["login","signup"].includes(S.screen))){ S.authMsg = t("gFail"); S.authMsgType = "err"; render(); }
-      // signed in: onAuthStateChange → afterLogin
+      if(res && res.error){ if(!(S.screen && !["login","signup"].includes(S.screen))){ S.authMsg = t("gFail"); S.authMsgType = "err"; render(); } }
+      // signed in. Supabase reports this as a token refresh, not a sign-in, so nothing else would open the app: open it here
+      else if(S.screen !== "app" && !RECOVERING) setTimeout(afterLogin, 0);
     }
   }catch(e){}
   finally{ gTaking = false; }
