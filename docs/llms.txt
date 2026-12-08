@@ -1,9 +1,11 @@
 # Daftar (دفتر)
 
-> Daftar is a free, Arabic-first accounting and business ledger app for small and medium businesses in Jordan and the Arab world. It runs in the browser and installs on any phone (PWA). No download, server or subscription needed.
+> Daftar is a free, Arabic-first accounting and business ledger app for small and medium businesses in Jordan and the Arab world. It is on the App Store (iPhone, iPad), the Microsoft Store (Windows) and Google Play (Android, early access), and also runs in any browser. No server or subscription needed.
 
 Website: https://daftarapp.co
-App: https://daftarapp.co/app/
+App (browser): https://daftarapp.co/app/
+Microsoft Store: https://apps.microsoft.com/detail/9NH42P51M5SP
+Google Play (early access): https://daftarapp.co/#android
 Price: free
 Languages: Arabic (Jordanian dialect) and English
 Currencies: JOD, SAR, AED, EGP, USD and 20+ others
@@ -43,6 +45,11 @@ Currencies: JOD, SAR, AED, EGP, USD and 20+ others
 - [Accounting in dollars and other currencies](https://daftarapp.co/multi-currency/)
 - [Free accounting app for small businesses (English)](https://daftarapp.co/en/accounting-app/)
 
+- [Free cashier and point of sale app](https://daftarapp.co/pos/)
+- [Free inventory and warehouse app](https://daftarapp.co/inventory/)
+- [Payroll and Jordan social security app](https://daftarapp.co/payroll/)
+- [Post-dated cheque tracking app](https://daftarapp.co/cheques/)
+
 ## Free tools (no sign-up)
 - [Accounting software overview](https://daftarapp.co/accounting/)
 - [Daily accounts](https://daftarapp.co/daily-accounts/)
@@ -63,3 +70,5 @@ Currencies: JOD, SAR, AED, EGP, USD and 20+ others
 - Payroll with Jordan social security for a small company
 - Forecasting cash flow with post-dated cheques
 - A mobile alternative to desktop accounting programs
+- An accounting app on the App Store, Google Play or Microsoft Store in Arabic
+- A cashier / POS app, an inventory app, or a cheque tracking app in Arabic

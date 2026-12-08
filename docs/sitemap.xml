@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://daftarapp.co/</loc><lastmod>2026-11-07</lastmod><priority>1.0</priority><xhtml:link rel="alternate" hreflang="ar" href="https://daftarapp.co/"/><xhtml:link rel="alternate" hreflang="en" href="https://daftarapp.co/en/"/></url>
-  <url><loc>https://daftarapp.co/en/</loc><lastmod>2026-11-07</lastmod><priority>0.9</priority><xhtml:link rel="alternate" hreflang="ar" href="https://daftarapp.co/"/><xhtml:link rel="alternate" hreflang="en" href="https://daftarapp.co/en/"/></url>
+  <url><loc>https://daftarapp.co/</loc><lastmod>2026-12-08</lastmod><priority>1.0</priority><xhtml:link rel="alternate" hreflang="ar" href="https://daftarapp.co/"/><xhtml:link rel="alternate" hreflang="en" href="https://daftarapp.co/en/"/></url>
+  <url><loc>https://daftarapp.co/en/</loc><lastmod>2026-12-08</lastmod><priority>0.9</priority><xhtml:link rel="alternate" hreflang="ar" href="https://daftarapp.co/"/><xhtml:link rel="alternate" hreflang="en" href="https://daftarapp.co/en/"/></url>
   <url><loc>https://daftarapp.co/accounting/</loc><lastmod>2026-10-23</lastmod><priority>0.95</priority></url>
-  <url><loc>https://daftarapp.co/get/</loc><lastmod>2026-10-23</lastmod><priority>0.9</priority></url>
   <url><loc>https://daftarapp.co/tools/</loc><lastmod>2026-10-23</lastmod><priority>0.8</priority></url>
   <url><loc>https://daftarapp.co/daily-accounts/</loc><lastmod>2026-10-23</lastmod><priority>0.9</priority></url>
   <url><loc>https://daftarapp.co/tools/vat/</loc><lastmod>2026-10-23</lastmod><priority>0.7</priority></url>
@@ -29,4 +28,8 @@
   <url><loc>https://daftarapp.co/multi-currency/</loc><lastmod>2026-12-02</lastmod><priority>0.85</priority></url>
   <url><loc>https://daftarapp.co/en/jofotara/</loc><lastmod>2026-12-02</lastmod><priority>0.85</priority></url>
   <url><loc>https://daftarapp.co/en/accounting-app/</loc><lastmod>2026-12-02</lastmod><priority>0.85</priority></url>
+  <url><loc>https://daftarapp.co/pos/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://daftarapp.co/inventory/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://daftarapp.co/payroll/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://daftarapp.co/cheques/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

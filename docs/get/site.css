@@ -344,3 +344,4 @@ section{padding-block:clamp(72px,11vw,140px)}
 .inv__ok b{color:#16803F}
 .inv__ok small{color:var(--ink-2)}
 .inv__qr{width:64px;height:64px;flex-shrink:0;padding:4px;border-radius:8px;background:#fff;fill:#0B1433}
+a.ig-pill{text-decoration:none}
