@@ -354,3 +354,49 @@ a.h-sec__i:hover{transform:scale(1.02);box-shadow:0 16px 40px -28px rgba(0,0,0,.
   .h-hero__stores .stores,.h-dl__band .stores{display:grid;grid-template-columns:repeat(2,minmax(0,172px));justify-content:center}
   .h-hero__stores .stores .store:last-child,.h-dl__band .stores .store:last-child{grid-column:1/-1;justify-self:center}
 }
+/* phones: two equal columns that always fit, text never spills out of a button */
+@media (max-width:560px){
+  .h-hero__stores .stores,.h-dl__band .stores{grid-template-columns:1fr 1fr;width:100%;max-width:380px;margin-inline:auto}
+  .h-hero__stores .stores .store,.h-dl__band .stores .store{width:100%}
+  .h-hero__stores .stores .store:last-child,.h-dl__band .stores .store:last-child{width:calc(50% - 5px)}
+  .store{padding:0 10px;gap:8px;overflow:hidden}
+  .store .store__ic{width:22px;height:22px}
+  .store__t small{font-size:10.5px}
+  .store__t b{font-size:14px}
+}
+/* app shots in the feature tiles: the whole phone screen, sharp and uncropped */
+.h-card--shot{display:flex;flex-direction:column;padding:30px 26px 30px}
+.h-card--shot .h-shot{margin:24px auto 0;align-self:center;width:min(70%,210px);max-height:none;padding:6px;border-radius:30px;background:#2c2c2e;overflow:hidden;box-shadow:0 30px 60px -30px rgba(47,85,255,.45)}
+.h-card--shot .h-shot img{display:block;width:100%;height:auto;border-radius:24px}
+@media (max-width:560px){.h-card--shot .h-shot{width:min(62%,220px)}}
+.h-card--shot .h-shot{width:min(80%,236px)}
+@media (max-width:560px){.store__x{display:none}.store__t b{font-size:15px}}
+/* English terms next to the Arabic, the way the big accounting platforms label modules */
+.h-en{display:block;font:600 12px/1.2 DH,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--brand);direction:ltr;text-align:right;margin-bottom:2px}
+.h-en--dk{color:#8EA6FF;margin-bottom:6px}
+/* a real photo, Apple-style: full-width, rounded, words on the image */
+.home .h-photo{background:#fff;padding-block:clamp(56px,7vw,96px) 0}
+.h-photo__fig{position:relative;margin:0;border-radius:32px;overflow:hidden;background:#dfe3ee;aspect-ratio:16/8}
+.h-photo__fig img{width:100%;height:100%;object-fit:cover;object-position:60% 40%;display:block}
+.h-photo__fig::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,rgba(0,0,0,.62),rgba(0,0,0,.15) 55%,transparent);pointer-events:none}
+[dir=ltr] .h-photo__fig::after{background:linear-gradient(to right,rgba(0,0,0,.62),rgba(0,0,0,.15) 55%,transparent)}
+.h-photo__cap{position:absolute;z-index:1;inset-block:0;inset-inline-start:0;display:grid;align-content:center;gap:12px;padding:clamp(24px,5vw,64px);max-width:min(560px,60%);color:#fff}
+.h-photo__cap h2{font:700 clamp(28px,4vw,50px)/1.15 var(--display);letter-spacing:-.02em}
+.h-photo__cap p{font-size:clamp(15px,1.4vw,19px);color:rgba(255,255,255,.85);line-height:1.6}
+.h-photo__card{position:absolute;z-index:1;inset-inline-end:clamp(16px,3vw,40px);bottom:clamp(16px,3vw,40px);display:flex;align-items:center;gap:10px;padding:12px 18px 12px 14px;border-radius:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);box-shadow:0 20px 40px -20px rgba(0,0,0,.5);font-size:14px;line-height:1.35}
+.h-photo__card b{display:block;font:600 15px var(--display)}
+.h-photo__card small{display:block;color:var(--ink-2);font-size:12.5px}
+.h-photo__ok{width:30px;height:30px;padding:6px;border-radius:50%;background:var(--brand);color:#fff;stroke-width:2.6}
+@media (max-width:700px){
+  .h-photo__fig{aspect-ratio:4/5}
+  .h-photo__fig img{object-position:62% 50%}
+  .h-photo__fig::after,[dir=ltr] .h-photo__fig::after{background:linear-gradient(to top,rgba(0,0,0,.7),rgba(0,0,0,.1) 55%,transparent)}
+  .h-photo__cap{inset-block:auto 0;max-width:none;align-content:end;padding:24px 22px 92px}
+  .h-photo__card{inset-inline-end:auto;inset-inline-start:22px;bottom:22px}
+}
+/* keep the words on the empty side of the photo (left), away from his face, in both languages */
+@media (min-width:701px){
+  .h-photo__fig::after,[dir=ltr] .h-photo__fig::after{background:linear-gradient(to right,rgba(0,0,0,.66),rgba(0,0,0,.2) 50%,transparent 75%)}
+  .h-photo__cap{inset-inline-start:auto;inset-inline-end:auto;left:0;right:auto;max-width:min(520px,46%)}
+  .h-photo__card{inset-inline-start:auto;inset-inline-end:auto;right:clamp(16px,3vw,40px);left:auto}
+}
