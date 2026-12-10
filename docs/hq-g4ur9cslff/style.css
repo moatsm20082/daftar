@@ -365,3 +365,6 @@ a.mi{text-decoration:none;color:var(--ink)}
 .sm-media img,.sm-media video{display:block;max-width:100%;max-height:320px;border-radius:12px;background:#000}
 .sm-media audio{width:240px;max-width:100%;height:40px}
 .pk-or{text-align:center}
+/* v38: the conversation scrolls on its own, newest at the bottom; the reply box stays right under it */
+.msgs.flat.thread{max-height:min(62vh,620px);overflow-y:auto;overscroll-behavior:contain;scroll-behavior:auto;padding-inline:4px}
+#replyForm{position:sticky;bottom:0;background:var(--surface);padding-top:8px;z-index:2}

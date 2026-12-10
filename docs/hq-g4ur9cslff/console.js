@@ -882,3 +882,56 @@ Object.assign(ACT, {
     return pk + _auditView();
   }; }
 if(["login","pk"].includes(CS.screen)) render();
+
+/* =====================================================================
+   v38 — the conversation works like Instagram:
+   replying keeps you inside the conversation (even when the ticket leaves the current filter),
+   the newest message stays at the bottom of its own scrolling box, and a refresh never throws you to the top.
+   ===================================================================== */
+{
+  const CV = { justSent:false, opened:null };
+  // one render per load: the open conversation stays in the list even after it leaves the current filter
+  loadTickets = async function(){
+    SM.quiet = true;
+    try{ await load38(); } finally{ SM.quiet = false; }
+    smCleanup();
+  };
+  async function load38(){
+    const keep = CS.ticketId;
+    const { data, error } = await sb.rpc("admin_tickets", {p_status: CS.ticketFilter==="all" ? null : CS.ticketFilter});
+    if(error) return guardFail();
+    let list = data || [];
+    if(keep && !list.some(x=>x.id===keep)){
+      try{ const r = await sb.rpc("admin_tickets", {p_status:null}); const tk = (r.data||[]).find(x=>x.id===keep); if(tk) list = [tk, ...list]; }catch(e){}
+    }
+    CS.tickets = list; render();
+  }
+  // remember where you were, render, then put you back (or at the newest message)
+  const _r38 = render;
+  render = function(){
+    const box = document.querySelector(".msgs.flat"), y = scrollY;
+    const was = box ? { top:box.scrollTop, bottom: box.scrollHeight - box.scrollTop - box.clientHeight < 40, id:CS.ticketId } : null;
+    const r = _r38.apply(this, arguments);
+    try{
+      const nb = CS.screen==="app" && CS.tab==="tickets" && CS.ticketId ? document.querySelector(".msgs.flat") : null;
+      if(nb){
+        nb.classList.add("thread");
+        const fresh = CV.opened !== CS.ticketId;
+        if(fresh || CV.justSent || !was || was.id!==CS.ticketId || was.bottom) nb.scrollTop = nb.scrollHeight;
+        else nb.scrollTop = was.top;
+        if(fresh){ CV.opened = CS.ticketId; const f = document.getElementById("replyForm"); if(f) f.scrollIntoView({block:"end"}); }
+        else window.scrollTo(0, CV.justSent && CV.y != null ? CV.y : y);
+        if(CV.justSent){ CV.justSent = false; CV.y = null; const ta = document.getElementById("replyText"); if(ta) ta.focus({preventScroll:true}); }
+      } else if(!CS.ticketId) CV.opened = null;
+    }catch(e){}
+    return r;
+  };
+  // a reply is "just sent": the thread goes to the bottom so you see it, the page stays where it is
+  document.addEventListener("submit", e => { if(e.target && e.target.id==="replyForm"){ CV.justSent = true; CV.y = scrollY; } }, true);
+  // Enter sends, Shift+Enter makes a new line (like Instagram on a computer)
+  document.addEventListener("keydown", e => {
+    if(e.target && e.target.id==="replyText" && e.key==="Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches){
+      e.preventDefault(); const f = document.getElementById("replyForm"), b = f && f.querySelector('button[data-close="0"]'); if(b) f.requestSubmit(b);
+    }
+  });
+}

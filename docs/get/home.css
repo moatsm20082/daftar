@@ -400,3 +400,26 @@ a.h-sec__i:hover{transform:scale(1.02);box-shadow:0 16px 40px -28px rgba(0,0,0,.
   .h-photo__cap{inset-inline-start:auto;inset-inline-end:auto;left:0;right:auto;max-width:min(520px,46%)}
   .h-photo__card{inset-inline-start:auto;inset-inline-end:auto;right:clamp(16px,3vw,40px);left:auto}
 }
+
+/* v38: trip tracking spotlight */
+.home .h-trk{background:#fff;padding-block:clamp(72px,9vw,128px)}
+.h-trk__in{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,6vw,96px);align-items:center}
+.h-trk__txt{display:grid;gap:16px;justify-items:start;min-width:0}
+.h-trk__txt .sec-title{text-wrap:balance}
+.h-trk__txt .sec-lead{max-width:40ch;text-wrap:pretty}
+.h-trk__txt .h-en{text-align:start;margin:0}
+.h-trk__list{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:14px;max-width:46ch}
+.h-trk__list li{display:flex;gap:12px;align-items:flex-start;line-height:1.65;color:var(--ink-2);font-size:16.5px}
+.h-trk__list .ic{flex:none;width:20px;height:20px;margin-top:4px;color:var(--brand);stroke-width:2.2}
+.h-trk__shot{display:flex;justify-content:center;min-width:0}
+.h-trk__shot .phone{width:min(330px,80vw);background:#1d1d1f;border:0;padding:8px;border-radius:44px;box-shadow:0 40px 80px -34px rgba(0,0,0,.45);overflow:hidden}
+.h-trk__shot img{display:block;width:100%;height:auto;border-radius:36px}
+.h-sec__more{grid-column:1/-1}
+@media (max-width:1060px){.h-sec__more{grid-column:auto}}
+@media (max-width:900px){
+  .h-trk__in{grid-template-columns:1fr}
+  .h-trk__txt{justify-items:center;text-align:center}
+  .h-trk__txt .h-en{text-align:center}
+  .h-trk__list{text-align:start}
+  .h-sec__more{grid-column:1/-1}
+}

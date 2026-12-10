@@ -42,6 +42,7 @@ Currencies: JOD, SAR, AED, EGP, USD and 20+ others
 - [Free tax invoice app](https://daftarapp.co/tax-invoice/)
 - [Daftar for distributors and sales reps: routes, visits, van stock](https://daftarapp.co/for/distributors/)
 - [Daftar for accountants: access by section](https://daftarapp.co/for/accountants/)
+- [Daftar for delivery and transport: live driver tracking, trip routes and km](https://daftarapp.co/for/delivery/)
 - [Accounting in dollars and other currencies](https://daftarapp.co/multi-currency/)
 - [Free accounting app for small businesses (English)](https://daftarapp.co/en/accounting-app/)
 

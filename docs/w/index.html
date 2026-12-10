@@ -45,12 +45,24 @@ button:disabled{opacity:.5}
 .st{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st div{padding:12px;border-radius:14px;background:var(--bg)}.st span{display:block;color:var(--ink2);font-size:.82rem}
 .done{padding:14px;border-radius:14px;background:var(--okbg);color:var(--ok);font-weight:700}
 .done.warn{background:var(--line);color:var(--ink);font-weight:600}
+.trk h2{margin:0;font-size:1.2rem;display:flex;align-items:center;justify-content:center;gap:10px}
+.trk button{min-height:64px;font-size:1.1rem;border-radius:16px}
+.trk .out{background:#fff;color:var(--brand);border:2px solid var(--brand)}
+.trk.on{border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,41,163,.08)}
+.hint{color:var(--ink2);font-size:.82rem;margin:0}
+.live{width:12px;height:12px;border-radius:50%;background:#16803F;box-shadow:0 0 0 0 rgba(22,128,63,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,128,63,.55)}70%{box-shadow:0 0 0 12px rgba(22,128,63,0)}100%{box-shadow:0 0 0 0 rgba(22,128,63,0)}}
+@media (prefers-reduced-motion:reduce){.live{animation:none}}
+#app .foot{display:none}
 </style>
 </head>
 <body>
 <main id="app"><div class="msg">…</div></main>
+<div id="trk"></div>
+<p class="foot"><a href="https://daftarapp.co/">دفتر</a></p>
 <script src="/app/config.js"></script>
 
 <script src="w.js"></script>
+<script src="track.js"></script>
 </body>
 </html>
